@@ -676,7 +676,6 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 const SUPABASE_URL = 'https://rlzscyjegyorjpagguhc.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJsenNjeWplZ3lvcmpwYWdndWhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5MzQ1ODIsImV4cCI6MjA5MDUxMDU4Mn0.qtn-uK5aaahMatrmtZahndEu8z13bxcjw_fTgbNaQ5E';
 
-
 /* ── Supabase client init ── */
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -1188,18 +1187,32 @@ let newBotId = null;
 function openBotModal() {
   bmCurrentStep = 1;
   newBotId = null;
-  // Reset form
   document.getElementById('bm-name').value    = '';
   document.getElementById('bm-emoji').value   = '💬';
   document.getElementById('bm-url').value     = '';
   document.getElementById('bm-welcome').value = 'Hi! 👋 How can I help you today?';
   document.getElementById('bm-color').value   = '#4F8EF7';
   document.getElementById('bm-prompt').value  = 'You are a helpful assistant. Answer questions concisely and in a friendly tone.';
-  document.getElementById('bm-lead').checked      = false;
-  document.getElementById('bm-branding').checked  = true;
-  document.getElementById('bm-autoopen').checked  = false;
+  document.getElementById('bm-lead').checked     = false;
+  document.getElementById('bm-branding').checked = true;
+  document.getElementById('bm-autoopen').checked = false;
   document.getElementById('bm1Err').style.display = 'none';
   document.getElementById('bm3Err').style.display = 'none';
+
+  /* Branding lock — free trial users cannot remove branding */
+  const plan = currentProfile?.plan || 'free_trial';
+  const isPaid = ['starter','growth','scale','lifetime'].includes(plan);
+  const brandingInp = document.getElementById('bm-branding');
+  const brandingNote = document.getElementById('bm-branding-note');
+  if(isPaid) {
+    brandingInp.disabled = false;
+    if(brandingNote) brandingNote.style.display = 'none';
+  } else {
+    brandingInp.disabled = true;
+    brandingInp.checked  = true;
+    if(brandingNote) brandingNote.style.display = 'block';
+  }
+
   bmShowStep(1);
   updateBotPreview();
   document.getElementById('botModal').classList.add('open');
@@ -1429,8 +1442,15 @@ init();
           <label class="tgl"><input type="checkbox" id="bm-lead"><div class="tgl-track"></div><div class="tgl-thumb"></div></label>
         </div>
         <div class="bm-toggle-row">
-          <span>Show "Powered by ChatEmbed"</span>
-          <label class="tgl"><input type="checkbox" id="bm-branding" checked><div class="tgl-track"></div><div class="tgl-thumb"></div></label>
+          <span style="display:flex;flex-direction:column;gap:.15rem">
+            <span>Show "Powered by ChatEmbed"</span>
+            <span id="bm-branding-note" style="font-size:.72rem;color:var(--warn)">🔒 Growth plan pe upgrade karo to remove</span>
+          </span>
+          <label class="tgl" id="bm-branding-tgl">
+            <input type="checkbox" id="bm-branding" checked disabled>
+            <div class="tgl-track"></div>
+            <div class="tgl-thumb"></div>
+          </label>
         </div>
         <div class="bm-toggle-row">
           <span>Auto-open widget on page load</span>
