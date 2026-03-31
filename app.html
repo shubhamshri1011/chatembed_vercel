@@ -676,9 +676,18 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 const SUPABASE_URL = 'https://rlzscyjegyorjpagguhc.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJsenNjeWplZ3lvcmpwYWdndWhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5MzQ1ODIsImV4cCI6MjA5MDUxMDU4Mn0.qtn-uK5aaahMatrmtZahndEu8z13bxcjw_fTgbNaQ5E';
 
+
 /* ── Supabase client init ── */
 const { createClient } = supabase;
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: true,
+    storageKey: 'chatembed-auth',
+    lock: async (name, acquireTimeout, fn) => { return await fn(); }
+  }
+});
 
 /* ── State ── */
 let currentUser    = null;
@@ -699,6 +708,8 @@ const PAGE_TITLES  = {overview:'Overview',bots:'My Bots',leads:'Leads',analytics
 ═══════════════════════════════════════════════════════ */
 async function init() {
   try {
+    /* Small delay to avoid lock conflicts on page load */
+    await new Promise(r => setTimeout(r, 100));
     const { data: { session } } = await sb.auth.getSession();
     if (session?.user) {
       currentUser = session.user;
@@ -1270,51 +1281,56 @@ async function bmSaveBot() {
   const brand   = document.getElementById('bm-branding').checked;
   const auto    = document.getElementById('bm-autoopen').checked;
 
-  // Disable button
   document.getElementById('bmSaveBtn').disabled = true;
   document.getElementById('bmSaveTxt').style.display = 'none';
   document.getElementById('bmSaveSp').style.display  = 'block';
+  document.getElementById('bm3Err').style.display    = 'none';
 
-  try {
-    const { data, error } = await sb.from('bots').insert({
-      user_id       : currentUser.id,
-      name          : name,
-      emoji         : emoji,
-      website_url   : url,
-      welcome_msg   : welcome,
-      primary_color : color,
-      bubble_color  : color,
-      system_prompt : prompt,
-      lead_capture  : lead,
-      show_branding : brand,
-      auto_open     : auto,
-      status        : 'live',
-    }).select().single();
+  const botData = {
+    user_id       : currentUser.id,
+    name          : name,
+    emoji         : emoji,
+    website_url   : url,
+    welcome_msg   : welcome,
+    primary_color : color,
+    bubble_color  : color,
+    system_prompt : prompt,
+    lead_capture  : lead,
+    show_branding : brand,
+    auto_open     : auto,
+    status        : 'live',
+  };
 
-    if(error) throw error;
+  /* Retry logic — lock error pe 3 baar try karo */
+  let lastError = null;
+  for(let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      if(attempt > 1) await new Promise(r => setTimeout(r, attempt * 500));
+      const { data, error } = await sb.from('bots').insert(botData).select().single();
+      if(error) throw error;
 
-    newBotId = data.id;
-
-    // Generate embed code
-    const embedCode = `<script src="https://cdn.chatembed.io/widget.js"
-  data-bot-id="${data.id}"
-  data-color="${color}"
-  data-name="${name}"
-  data-welcome="${welcome}">
-<\/script>`;
-
-    document.getElementById('bmEmbedCode').textContent = embedCode;
-    bmShowStep(4);
-
-    showToast('Bot created successfully! 🎉');
-
-  } catch(err) {
-    bmShowErr('bm3Err', 'Error: ' + err.message);
-  } finally {
-    document.getElementById('bmSaveBtn').disabled = false;
-    document.getElementById('bmSaveTxt').style.display = 'block';
-    document.getElementById('bmSaveSp').style.display  = 'none';
+      newBotId = data.id;
+      const embedCode = '<script src="https://cdn.chatembed.io/widget.js" data-bot-id="' + data.id + '" data-color="' + color + '" data-name="' + name + '"><\/script>';
+      document.getElementById('bmEmbedCode').textContent = embedCode;
+      bmShowStep(4);
+      showToast('Bot created! 🎉');
+      lastError = null;
+      break;
+    } catch(err) {
+      lastError = err;
+      /* Lock error — retry */
+      if(err.message && err.message.includes('lock') && attempt < 3) continue;
+      break;
+    }
   }
+
+  if(lastError) {
+    bmShowErr('bm3Err', 'Error: ' + lastError.message + ' — Dobara try karo');
+  }
+
+  document.getElementById('bmSaveBtn').disabled = false;
+  document.getElementById('bmSaveTxt').style.display = 'block';
+  document.getElementById('bmSaveSp').style.display  = 'none';
 }
 
 function bmCopyEmbed(btn) {
