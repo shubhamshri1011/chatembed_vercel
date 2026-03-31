@@ -281,6 +281,56 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
   .qa-grid{grid-template-columns:1fr}
   .tb-btn:not(.primary){display:none}
 }
+
+/* Bot Creation Modal */
+.bot-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:300;align-items:center;justify-content:center;padding:1rem}
+.bot-modal.open{display:flex}
+.bot-modal-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;animation:fadeUp .25s ease}
+.bot-modal-card::-webkit-scrollbar{width:4px}
+.bot-modal-card::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
+.bm-header{padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);z-index:1}
+.bm-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem}
+.bm-close{background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer;line-height:1;transition:color .15s}
+.bm-close:hover{color:var(--text)}
+.bm-body{padding:1.5rem}
+.bm-steps{display:flex;gap:.4rem;margin-bottom:1.5rem}
+.bm-step{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,0.1);transition:background .3s}
+.bm-step.active{background:var(--brand)}
+.bm-step.done{background:var(--brand2)}
+.bm-section{display:none}
+.bm-section.active{display:block}
+.bm-sec-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:.25rem}
+.bm-sec-sub{color:var(--muted);font-size:.83rem;margin-bottom:1.25rem;line-height:1.5}
+.bm-field{display:flex;flex-direction:column;gap:.35rem;margin-bottom:.9rem}
+.bm-field label{font-size:.8rem;color:var(--muted);font-weight:500}
+.bm-input{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:.75rem .9rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.88rem;outline:none;transition:border-color .15s;width:100%}
+.bm-input:focus{border-color:var(--brand)}
+.bm-input::placeholder{color:var(--muted)}
+.bm-textarea{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:.75rem .9rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.88rem;outline:none;transition:border-color .15s;width:100%;resize:vertical;min-height:80px;line-height:1.5}
+.bm-textarea:focus{border-color:var(--brand)}
+.bm-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.bm-color-wrap{display:flex;align-items:center;gap:.75rem}
+.bm-color-wrap input[type=color]{width:44px;height:38px;border:1px solid var(--border);border-radius:8px;cursor:pointer;padding:2px;background:var(--surface2)}
+.bm-color-preview{flex:1;height:38px;border-radius:8px;transition:background .2s;display:flex;align-items:center;padding:0 .75rem;font-size:.82rem;color:rgba(255,255,255,0.7)}
+.bm-toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+.bm-toggle-row span{font-size:.85rem}
+.bm-actions{display:flex;gap:.75rem;margin-top:1.25rem}
+.bm-btn-next{flex:1;padding:.85rem;background:var(--brand);color:#fff;border:none;border-radius:10px;font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:.5rem}
+.bm-btn-next:hover{background:#6FA3FF}
+.bm-btn-next:disabled{opacity:.5;cursor:not-allowed}
+.bm-btn-back{padding:.85rem 1.25rem;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.9rem;cursor:pointer;transition:all .2s}
+.bm-btn-back:hover{border-color:var(--brand);color:var(--brand)}
+.bm-preview{background:var(--surface2);border-radius:12px;padding:1rem;margin-bottom:1rem}
+.bm-preview-header{display:flex;align-items:center;gap:.65rem;margin-bottom:.75rem}
+.bm-preview-av{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1rem}
+.bm-preview-name{font-size:.88rem;font-weight:500}
+.bm-preview-msg{background:var(--bg);border-radius:10px;padding:.6rem .85rem;font-size:.82rem;color:var(--muted);border-bottom-left-radius:3px}
+.bm-snippet{background:#0D1117;border-radius:9px;padding:.85rem 1rem;position:relative}
+.bm-snippet pre{font-family:'Courier New',monospace;font-size:.75rem;color:#7EE787;line-height:1.65;white-space:pre-wrap;word-break:break-all}
+.bm-copy{position:absolute;top:.6rem;right:.6rem;background:rgba(255,255,255,0.08);border:none;color:#aaa;padding:.22rem .6rem;border-radius:5px;font-size:.7rem;cursor:pointer;transition:all .15s}
+.bm-copy:hover{background:rgba(255,255,255,0.15);color:#fff}
+.bm-success-icon{font-size:2.5rem;text-align:center;margin-bottom:.75rem}
+.bm-err{background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);border-radius:8px;padding:.55rem .85rem;font-size:.8rem;color:var(--danger);margin-bottom:.85rem;display:none}
 </style>
 </head>
 <body>
@@ -459,7 +509,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
       <div class="tb-right">
         <div class="notif"></div>
         <button class="tb-btn" onclick="window.open('pricing.html')">Upgrade</button>
-        <button class="tb-btn primary" onclick="openEmbed()">+ New Bot</button>
+        <button class="tb-btn primary" onclick="openBotModal()">+ New Bot</button>
       </div>
     </div>
 
@@ -490,7 +540,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
         <div class="qa-grid">
           <div class="qa" onclick="goPage('bots',null)"><div class="qa-icon" style="background:rgba(79,142,247,0.1)">🤖</div><div><div style="font-size:.84rem;font-weight:500">Manage Bots</div><div style="font-size:.72rem;color:var(--muted)" id="qa-bots-txt">0 active</div></div></div>
           <div class="qa" onclick="goPage('leads',null)"><div class="qa-icon" style="background:rgba(56,226,176,0.1)">📋</div><div><div style="font-size:.84rem;font-weight:500">View Leads</div><div style="font-size:.72rem;color:var(--muted)" id="qa-leads-txt">0 captured</div></div></div>
-          <div class="qa" onclick="openEmbed()"><div class="qa-icon" style="background:rgba(167,86,255,0.1)">⚡</div><div><div style="font-size:.84rem;font-weight:500">Get Embed Code</div><div style="font-size:.72rem;color:var(--muted)">Copy snippet</div></div></div>
+          <div class="qa" onclick="openBotModal()"><div class="qa-icon" style="background:rgba(167,86,255,0.1)">⚡</div><div><div style="font-size:.84rem;font-weight:500">Create New Bot</div><div style="font-size:.72rem;color:var(--muted)">Copy snippet</div></div></div>
         </div>
       </div>
 
@@ -499,7 +549,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
         <div class="bots-list" id="botsList">
           <div class="empty-state"><div class="e-icon">🤖</div><div class="e-title">No bots yet</div><div class="e-sub">Create your first bot to get started</div></div>
         </div>
-        <div class="bot-card" style="border-style:dashed;justify-content:center;opacity:.5" onclick="openEmbed()">
+        <div class="bot-card" style="border-style:dashed;justify-content:center;opacity:.5;cursor:pointer" onclick="openBotModal()">
           <div style="font-size:.88rem;color:var(--muted)">+ Create new bot</div>
         </div>
       </div>
@@ -1117,8 +1167,291 @@ function initAnalyticsChart() {
   });
 }
 
+
+/* ═══════════════════════════════════════════════════════
+   BOT CREATION FLOW
+═══════════════════════════════════════════════════════ */
+let bmCurrentStep = 1;
+let newBotId = null;
+
+function openBotModal() {
+  bmCurrentStep = 1;
+  newBotId = null;
+  // Reset form
+  document.getElementById('bm-name').value    = '';
+  document.getElementById('bm-emoji').value   = '💬';
+  document.getElementById('bm-url').value     = '';
+  document.getElementById('bm-welcome').value = 'Hi! 👋 How can I help you today?';
+  document.getElementById('bm-color').value   = '#4F8EF7';
+  document.getElementById('bm-prompt').value  = 'You are a helpful assistant. Answer questions concisely and in a friendly tone.';
+  document.getElementById('bm-lead').checked      = false;
+  document.getElementById('bm-branding').checked  = true;
+  document.getElementById('bm-autoopen').checked  = false;
+  document.getElementById('bm1Err').style.display = 'none';
+  document.getElementById('bm3Err').style.display = 'none';
+  bmShowStep(1);
+  updateBotPreview();
+  document.getElementById('botModal').classList.add('open');
+}
+
+function closeBotModal() {
+  document.getElementById('botModal').classList.remove('open');
+  if(newBotId) { loadBots(); newBotId = null; }
+}
+
+function bmShowStep(n) {
+  bmCurrentStep = n;
+  // Update step indicators
+  for(let i=1;i<=4;i++) {
+    const s = document.getElementById('bms'+i);
+    s.classList.remove('active','done');
+    if(i < n)      s.classList.add('done');
+    else if(i===n) s.classList.add('active');
+  }
+  // Show/hide sections
+  document.querySelectorAll('.bm-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('bmsec'+n).classList.add('active');
+  // Update title
+  const titles = {1:'Create New Bot',2:'Customize Bot',3:'Bot Features',4:'Bot Created!'};
+  document.getElementById('bmTitle').textContent = titles[n];
+}
+
+function bmNext(fromStep) {
+  if(fromStep === 1) {
+    const name = document.getElementById('bm-name').value.trim();
+    const url  = document.getElementById('bm-url').value.trim();
+    if(!name) { bmShowErr('bm1Err','Bot ka naam daalo'); return; }
+    if(!url || !url.startsWith('http')) { bmShowErr('bm1Err','Valid website URL daalo (https://...)'); return; }
+    document.getElementById('bm1Err').style.display = 'none';
+    bmShowStep(2);
+  } else if(fromStep === 2) {
+    bmShowStep(3);
+  }
+}
+
+function bmBack(fromStep) {
+  bmShowStep(fromStep - 1);
+}
+
+function bmShowErr(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 4000);
+}
+
+function updateBotPreview() {
+  const name    = document.getElementById('bm-name')?.value    || 'Aria';
+  const emoji   = document.getElementById('bm-emoji')?.value   || '💬';
+  const welcome = document.getElementById('bm-welcome')?.value || 'Hi! 👋 How can I help you today?';
+  const color   = document.getElementById('bm-color')?.value   || '#4F8EF7';
+
+  const av  = document.getElementById('bmPrevAv');
+  const nm  = document.getElementById('bmPrevName');
+  const msg = document.getElementById('bmPrevMsg');
+  const cp  = document.getElementById('bmColorPreview');
+
+  if(av)  { av.textContent = emoji; av.style.background = color; }
+  if(nm)  nm.textContent = name || 'Bot';
+  if(msg) msg.textContent = welcome;
+  if(cp)  { cp.style.background = color; cp.textContent = color; }
+}
+
+async function bmSaveBot() {
+  if(!currentUser) { bmShowErr('bm3Err','Login required'); return; }
+
+  const name    = document.getElementById('bm-name').value.trim();
+  const emoji   = document.getElementById('bm-emoji').value || '💬';
+  const url     = document.getElementById('bm-url').value.trim();
+  const welcome = document.getElementById('bm-welcome').value.trim() || 'Hi! How can I help?';
+  const color   = document.getElementById('bm-color').value || '#4F8EF7';
+  const prompt  = document.getElementById('bm-prompt').value.trim() || 'You are a helpful assistant.';
+  const lead    = document.getElementById('bm-lead').checked;
+  const brand   = document.getElementById('bm-branding').checked;
+  const auto    = document.getElementById('bm-autoopen').checked;
+
+  // Disable button
+  document.getElementById('bmSaveBtn').disabled = true;
+  document.getElementById('bmSaveTxt').style.display = 'none';
+  document.getElementById('bmSaveSp').style.display  = 'block';
+
+  try {
+    const { data, error } = await sb.from('bots').insert({
+      user_id       : currentUser.id,
+      name          : name,
+      emoji         : emoji,
+      website_url   : url,
+      welcome_msg   : welcome,
+      primary_color : color,
+      bubble_color  : color,
+      system_prompt : prompt,
+      lead_capture  : lead,
+      show_branding : brand,
+      auto_open     : auto,
+      status        : 'live',
+    }).select().single();
+
+    if(error) throw error;
+
+    newBotId = data.id;
+
+    // Generate embed code
+    const embedCode = `<script src="https://cdn.chatembed.io/widget.js"
+  data-bot-id="${data.id}"
+  data-color="${color}"
+  data-name="${name}"
+  data-welcome="${welcome}">
+<\/script>`;
+
+    document.getElementById('bmEmbedCode').textContent = embedCode;
+    bmShowStep(4);
+
+    showToast('Bot created successfully! 🎉');
+
+  } catch(err) {
+    bmShowErr('bm3Err', 'Error: ' + err.message);
+  } finally {
+    document.getElementById('bmSaveBtn').disabled = false;
+    document.getElementById('bmSaveTxt').style.display = 'block';
+    document.getElementById('bmSaveSp').style.display  = 'none';
+  }
+}
+
+function bmCopyEmbed(btn) {
+  const code = document.getElementById('bmEmbedCode').textContent;
+  navigator.clipboard.writeText(code).catch(()=>{});
+  btn.textContent = 'Copied!';
+  setTimeout(() => btn.textContent = 'Copy', 2000);
+}
+
 /* Boot */
 init();
 </script>
+
+<!-- BOT CREATION MODAL -->
+<div class="bot-modal" id="botModal" onclick="if(event.target===this)closeBotModal()">
+  <div class="bot-modal-card">
+    <div class="bm-header">
+      <div class="bm-title" id="bmTitle">Create New Bot</div>
+      <button class="bm-close" onclick="closeBotModal()">×</button>
+    </div>
+    <div class="bm-body">
+      <!-- Step indicators -->
+      <div class="bm-steps">
+        <div class="bm-step active" id="bms1"></div>
+        <div class="bm-step" id="bms2"></div>
+        <div class="bm-step" id="bms3"></div>
+        <div class="bm-step" id="bms4"></div>
+      </div>
+
+      <!-- STEP 1: Basic Info -->
+      <div class="bm-section active" id="bmsec1">
+        <div class="bm-sec-title">Bot ki basic info 🤖</div>
+        <div class="bm-sec-sub">Apne chatbot ka naam aur website URL daalo</div>
+        <div class="bm-err" id="bm1Err"></div>
+        <div class="bm-row">
+          <div class="bm-field">
+            <label>Bot Name *</label>
+            <input class="bm-input" type="text" id="bm-name" placeholder="Aria, Max, Nova..." oninput="updateBotPreview()">
+          </div>
+          <div class="bm-field">
+            <label>Avatar Emoji</label>
+            <input class="bm-input" type="text" id="bm-emoji" placeholder="💬" maxlength="2" value="💬" oninput="updateBotPreview()">
+          </div>
+        </div>
+        <div class="bm-field">
+          <label>Website URL *</label>
+          <input class="bm-input" type="url" id="bm-url" placeholder="https://mywebsite.com">
+        </div>
+        <div class="bm-field">
+          <label>Welcome Message</label>
+          <input class="bm-input" type="text" id="bm-welcome" placeholder="Hi! 👋 How can I help you today?" value="Hi! 👋 How can I help you today?" oninput="updateBotPreview()">
+        </div>
+        <div class="bm-actions">
+          <button class="bm-btn-next" onclick="bmNext(1)">Continue →</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: Customize -->
+      <div class="bm-section" id="bmsec2">
+        <div class="bm-sec-title">Bot customize karo 🎨</div>
+        <div class="bm-sec-sub">Colors aur appearance set karo</div>
+        <div class="bm-field">
+          <label>Primary Color</label>
+          <div class="bm-color-wrap">
+            <input type="color" id="bm-color" value="#4F8EF7" oninput="updateBotPreview()">
+            <div class="bm-color-preview" id="bmColorPreview" style="background:#4F8EF7">Preview color</div>
+          </div>
+        </div>
+        <!-- Live Preview -->
+        <div class="bm-preview" id="bmPreview">
+          <div class="bm-preview-header">
+            <div class="bm-preview-av" id="bmPrevAv" style="background:#4F8EF7">💬</div>
+            <div>
+              <div class="bm-preview-name" id="bmPrevName">Aria</div>
+              <div style="font-size:.7rem;color:var(--muted)">● Online</div>
+            </div>
+          </div>
+          <div class="bm-preview-msg" id="bmPrevMsg">Hi! 👋 How can I help you today?</div>
+        </div>
+        <div class="bm-field">
+          <label>AI System Prompt</label>
+          <textarea class="bm-textarea" id="bm-prompt" placeholder="You are a helpful assistant for [business name]. Answer questions about products, pricing, and support. Keep responses friendly and concise.">You are a helpful assistant. Answer questions concisely and in a friendly tone.</textarea>
+        </div>
+        <div class="bm-actions">
+          <button class="bm-btn-back" onclick="bmBack(2)">← Back</button>
+          <button class="bm-btn-next" onclick="bmNext(2)">Continue →</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Features -->
+      <div class="bm-section" id="bmsec3">
+        <div class="bm-sec-title">Features on karo ⚙️</div>
+        <div class="bm-sec-sub">Kaunse features chahiye apne bot mein?</div>
+        <div class="bm-toggle-row">
+          <span>Lead Capture (email maango visitors se)</span>
+          <label class="tgl"><input type="checkbox" id="bm-lead"><div class="tgl-track"></div><div class="tgl-thumb"></div></label>
+        </div>
+        <div class="bm-toggle-row">
+          <span>Show "Powered by ChatEmbed"</span>
+          <label class="tgl"><input type="checkbox" id="bm-branding" checked><div class="tgl-track"></div><div class="tgl-thumb"></div></label>
+        </div>
+        <div class="bm-toggle-row">
+          <span>Auto-open widget on page load</span>
+          <label class="tgl"><input type="checkbox" id="bm-autoopen"><div class="tgl-track"></div><div class="tgl-thumb"></div></label>
+        </div>
+        <div class="bm-err" id="bm3Err"></div>
+        <div class="bm-actions">
+          <button class="bm-btn-back" onclick="bmBack(3)">← Back</button>
+          <button class="bm-btn-next" id="bmSaveBtn" onclick="bmSaveBot()">
+            <span id="bmSaveTxt">Create Bot & Get Embed Code →</span>
+            <div class="spinner" id="bmSaveSp"></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 4: Success + Embed Code -->
+      <div class="bm-section" id="bmsec4">
+        <div class="bm-success-icon">🎉</div>
+        <div class="bm-sec-title" style="text-align:center">Bot ready hai!</div>
+        <div class="bm-sec-sub" style="text-align:center;margin-bottom:1.25rem">Ye embed code apni website ke &lt;/body&gt; se pehle paste karo</div>
+        <div class="bm-snippet">
+          <pre id="bmEmbedCode"></pre>
+          <button class="bm-copy" onclick="bmCopyEmbed(this)">Copy</button>
+        </div>
+        <div style="background:rgba(79,142,247,0.08);border:1px solid rgba(79,142,247,0.2);border-radius:10px;padding:.85rem 1rem;margin-top:1rem;font-size:.82rem;color:var(--muted);line-height:1.6">
+          💡 <strong style="color:var(--text)">WordPress:</strong> Appearance → Theme Editor → footer.php<br>
+          💡 <strong style="color:var(--text)">Shopify:</strong> Online Store → Themes → Edit Code → theme.liquid<br>
+          💡 <strong style="color:var(--text)">HTML site:</strong> Seedha &lt;/body&gt; se pehle paste karo
+        </div>
+        <div class="bm-actions" style="margin-top:1rem">
+          <button class="bm-btn-next" onclick="closeBotModal();goPage('bots',null)">My Bots dekhao →</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
