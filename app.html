@@ -693,7 +693,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <div class="e-head"><div class="e-title">Your embed snippet</div><button class="e-close" onclick="closeEmbed()">×</button></div>
     <p style="font-size:.83rem;color:var(--muted);margin-bottom:.85rem">Paste before &lt;/body&gt; — <a href="guide.html" target="_blank" style="color:var(--brand)">See guide for all platforms →</a></p>
     <div class="code-box">
-      <pre id="embedCode">&lt;script src="https://cdn.embedease.io/widget.js"
+      <pre id="embedCode">&lt;script src="https://chatembedvercel.vercel.app/widget.js"
   data-bot-id="YOUR_BOT_ID"
   data-color="#4F8EF7"
   data-name="Aria"&gt;
@@ -713,7 +713,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
    Supabase Dashboard → Settings → API
 ═══════════════════════════════════════════════════════ */
 const SUPABASE_URL = 'https://rlzscyjegyorjpagguhc.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJsenNjeWplZ3lvcmpwYWdndWhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5MzQ1ODIsImV4cCI6MjA5MDUxMDU4Mn0.qtn-uK5aaahMatrmtZahndEu8z13bxcjw_fTgbNaQ5E';
+const SUPABASE_KEY = 'APNI_ANON_KEY_YAHAN_LIKHO';
 
 /* ── Supabase client init ── */
 const { createClient } = supabase;
@@ -1182,7 +1182,7 @@ async function doLogout() {
 ═══════════════════════════════════════════════════════ */
 function openEmbed(botId='YOUR_BOT_ID', name='Aria', color='#4F8EF7') {
   document.getElementById('embedCode').textContent =
-    `<script src="https://cdn.embedease.io/widget.js"\n  data-bot-id="${botId}"\n  data-color="${color}"\n  data-name="${name}">\n<\/script>`;
+    `<script src="https://chatembedvercel.vercel.app/widget.js"\n  data-bot-id="${botId}"\n  data-color="${color}"\n  data-name="${name}">\n<\/script>`;
   document.getElementById('embedModal').classList.add('open');
 }
 function closeEmbed() { document.getElementById('embedModal').classList.remove('open'); }
@@ -1392,7 +1392,7 @@ async function bmSaveBot() {
       }
 
       newBotId = data.id;
-      const embedCode = '<script src="https://cdn.embedease.io/widget.js" data-bot-id="' + data.id + '" data-color="' + color + '" data-name="' + name + '"><\/script>';
+      const embedCode = '<script src="https://chatembedvercel.vercel.app/widget.js" data-bot-id="' + data.id + '" data-color="' + color + '" data-name="' + name + '"><\/script>';
       document.getElementById('bmEmbedCode').textContent = embedCode;
       bmShowStep(4);
       showToast('Bot created successfully! 🎉');
