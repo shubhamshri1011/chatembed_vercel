@@ -1,5 +1,5 @@
 /**
- * ChatEmbed Widget v1.0
+ * EmbedEase Widget v1.0
  * =====================
  * Embeddable AI chatbot widget
  * NO API keys in this file — all AI calls go through secure backend
@@ -20,7 +20,7 @@
     document.querySelector('script[data-bot-id]');
 
   if (!scriptTag) {
-    console.warn('ChatEmbed: Could not find script tag with data-bot-id');
+    console.warn('EmbedEase: Could not find script tag with data-bot-id');
     return;
   }
 
@@ -37,7 +37,7 @@
   };
 
   if (!CONFIG.botId) {
-    console.warn('ChatEmbed: data-bot-id is required');
+    console.warn('EmbedEase: data-bot-id is required');
     return;
   }
 
@@ -170,7 +170,7 @@
         </button>
       </div>
       <div id="ce-footer">
-        Powered by <a href="https://chatembed.io" target="_blank">ChatEmbed</a>
+        Powered by <a href="https://chatembedvercel.vercel.app" target="_blank">EmbedEase</a>
       </div>
     </div>
     <button id="ce-bubble" aria-label="Open chat">
