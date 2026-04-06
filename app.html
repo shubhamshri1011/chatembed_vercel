@@ -693,7 +693,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <div class="e-head"><div class="e-title">Your embed snippet</div><button class="e-close" onclick="closeEmbed()">×</button></div>
     <p style="font-size:.83rem;color:var(--muted);margin-bottom:.85rem">Paste before &lt;/body&gt; — <a href="guide.html" target="_blank" style="color:var(--brand)">See guide for all platforms →</a></p>
     <div class="code-box">
-      <pre id="embedCode">&lt;script src="https://chatembedvercel.vercel.app/widget.js"
+      <pre id="embedCode">&lt;script src="https://cdn.embedease.io/widget.js"
   data-bot-id="YOUR_BOT_ID"
   data-color="#4F8EF7"
   data-name="Aria"&gt;
@@ -748,8 +748,14 @@ async function init() {
   const loadingEl = document.getElementById('loadingScreen');
 
   /* If keys are not configured — show login immediately */
-  if(!SUPABASE_URL || SUPABASE_URL.includes('YOUR_PROJECT') ||
-     !SUPABASE_KEY || SUPABASE_KEY.includes('ANON_KEY') || SUPABASE_KEY.length < 100) {
+  if(!SUPABASE_URL || SUPABASE_URL.includes('YOUR_PROJECT')) {
+    loadingEl.style.display = 'none';
+    showAuth('loginPage');
+    return;
+  }
+  /* Allow placeholder key but warn */
+  if(!SUPABASE_KEY || SUPABASE_KEY.includes('ANON_KEY') || SUPABASE_KEY.length < 50) {
+    console.warn('[EmbedEase] Supabase anon key not configured');
     loadingEl.style.display = 'none';
     showAuth('loginPage');
     return;
@@ -846,7 +852,19 @@ async function doLogin() {
   setBtn('loginBtn','loginSp','loginTxt', true);
   const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
   setBtn('loginBtn','loginSp','loginTxt', false);
-  if (error) { showErr('loginErr', error.message); return; }
+  if (error) { 
+    let msg = error.message;
+    if(msg.includes('Invalid API key') || msg.includes('apikey')) {
+      msg = 'Configuration error — please contact support (API key issue)';
+    } else if(msg.includes('Failed to fetch') || msg.includes('fetch')) {
+      msg = 'Connection error — check your internet connection';
+    } else if(msg.includes('Email not confirmed')) {
+      msg = 'Please check your email and confirm your account first';
+    } else if(msg.includes('Invalid login credentials')) {
+      msg = 'Wrong email or password. Please try again.';
+    }
+    showErr('loginErr', msg); return; 
+  }
   currentUser = data.user;
   await loadProfile();
   launchDash();
@@ -919,7 +937,12 @@ async function completeSignup() {
     }
   });
   setBtn('s3Btn','s3Sp','s3Txt', false);
-  if(error) { showErr('s3Err', error.message); return; }
+  if(error) { 
+    let msg = error.message;
+    if(msg.includes('already registered')) msg = 'This email is already registered. Try logging in.';
+    if(msg.includes('weak_password')) msg = 'Password too weak. Use at least 8 characters.';
+    showErr('s3Err', msg); return; 
+  }
 
   /* Update profile with extra data */
   if(data.user) {
@@ -1182,7 +1205,7 @@ async function doLogout() {
 ═══════════════════════════════════════════════════════ */
 function openEmbed(botId='YOUR_BOT_ID', name='Aria', color='#4F8EF7') {
   document.getElementById('embedCode').textContent =
-    `<script src="https://chatembedvercel.vercel.app/widget.js"\n  data-bot-id="${botId}"\n  data-color="${color}"\n  data-name="${name}">\n<\/script>`;
+    `<script src="https://cdn.embedease.io/widget.js"\n  data-bot-id="${botId}"\n  data-color="${color}"\n  data-name="${name}">\n<\/script>`;
   document.getElementById('embedModal').classList.add('open');
 }
 function closeEmbed() { document.getElementById('embedModal').classList.remove('open'); }
@@ -1392,7 +1415,7 @@ async function bmSaveBot() {
       }
 
       newBotId = data.id;
-      const embedCode = '<script src="https://chatembedvercel.vercel.app/widget.js" data-bot-id="' + data.id + '" data-color="' + color + '" data-name="' + name + '"><\/script>';
+      const embedCode = '<script src="https://cdn.embedease.io/widget.js" data-bot-id="' + data.id + '" data-color="' + color + '" data-name="' + name + '"><\/script>';
       document.getElementById('bmEmbedCode').textContent = embedCode;
       bmShowStep(4);
       showToast('Bot created successfully! 🎉');
