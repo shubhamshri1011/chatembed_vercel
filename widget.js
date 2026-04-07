@@ -1,174 +1,115 @@
-(function () {
-  'use strict';
+const style = document.createElement("style");
+style.innerHTML = `
+#ee-root * { box-sizing:border-box; font-family:Inter,system-ui; }
 
-  const script = document.currentScript;
-  if (!script) return;
+#ee-root {
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  z-index:999999;
+}
 
-  const BOT_ID = script.getAttribute('data-bot-id');
-  const NAME = script.getAttribute('data-name') || 'Assistant';
-  const WELCOME = script.getAttribute('data-welcome') || "Hey 👋 I'm here to help!";
-  const API_URL = 'https://rlzscyjegyorjpagguhc.supabase.co/functions/v1/chat';
+/* BUTTON */
+#ee-btn {
+  width:58px;
+  height:58px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#4F8EF7,#6C63FF);
+  border:none;
+  cursor:pointer;
+  box-shadow:0 8px 25px rgba(79,142,247,.4);
+}
 
-  if (!BOT_ID) return;
+/* CHAT BOX */
+#ee-box {
+  position:absolute;
+  bottom:75px;
+  right:0;
+  width:340px;
+  height:480px;
+  background:#fff;
+  border-radius:18px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,.2);
+}
 
-  // ===== UI =====
-  const style = document.createElement('style');
-  style.innerHTML = `
-  #ee-root{position:fixed;bottom:20px;right:20px;z-index:999999;font-family:system-ui}
-  #ee-btn{width:55px;height:55px;border-radius:50%;background:#4F8EF7;color:#fff;border:none;cursor:pointer}
-  #ee-box{position:absolute;bottom:70px;right:0;width:320px;height:420px;background:#fff;border-radius:12px;display:none;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.2)}
-  #ee-header{background:#4F8EF7;color:#fff;padding:10px;display:flex;justify-content:space-between}
-  #ee-messages{flex:1;padding:10px;overflow:auto}
-  .msg{padding:8px 10px;border-radius:10px;margin:6px 0;max-width:75%}
-  .bot{background:#eee}
-  .user{background:#4F8EF7;color:#fff;margin-left:auto}
-  #ee-input{display:flex;padding:10px;border-top:1px solid #eee}
-  #ee-text{flex:1;padding:8px;border-radius:15px;border:1px solid #ccc}
-  #ee-send{margin-left:5px;background:#4F8EF7;color:#fff;border:none;border-radius:50%;width:35px}
-  .typing{font-size:12px;color:#888}
-  `;
-  document.head.appendChild(style);
+/* HEADER */
+#ee-header {
+  background:linear-gradient(135deg,#4F8EF7,#6C63FF);
+  color:#fff;
+  padding:14px;
+  font-weight:600;
+  display:flex;
+  justify-content:space-between;
+}
 
-  const root = document.createElement('div');
-  root.id = 'ee-root';
+/* MESSAGES */
+#ee-messages {
+  flex:1;
+  padding:14px;
+  background:#f7f8fa;
+  overflow-y:auto;
+}
 
-  root.innerHTML = `
-  <div id="ee-box">
-    <div id="ee-header">
-      <span>${NAME}</span>
-      <button id="ee-close">×</button>
-    </div>
+/* MESSAGE COMMON */
+.msg {
+  padding:10px 14px;
+  border-radius:16px;
+  margin:10px 0;
+  max-width:75%;
+  font-size:13px;
+}
 
-    <div id="ee-messages"></div>
+/* BOT MESSAGE */
+.bot {
+  background:#ffffff;
+  color:#222;
+  box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
 
-    <div id="ee-input">
-      <input id="ee-text" placeholder="Type a message..." />
-      <button id="ee-send">➤</button>
-    </div>
-  </div>
+/* USER MESSAGE */
+.user {
+  background:linear-gradient(135deg,#4F8EF7,#6C63FF);
+  color:#fff;
+  margin-left:auto;
+}
 
-  <button id="ee-btn">💬</button>
-  `;
+/* INPUT AREA */
+#ee-input {
+  display:flex;
+  padding:12px;
+  border-top:1px solid #eee;
+}
 
-  document.body.appendChild(root);
+/* INPUT */
+#ee-text {
+  flex:1;
+  padding:10px 14px;
+  border-radius:25px;
+  border:1px solid #ddd;
+  background:#f5f7fb;
+}
 
-  const box = root.querySelector('#ee-box');
-  const btn = root.querySelector('#ee-btn');
-  const close = root.querySelector('#ee-close');
-  const input = root.querySelector('#ee-text');
-  const sendBtn = root.querySelector('#ee-send');
-  const messages = root.querySelector('#ee-messages');
+/* SEND BUTTON */
+#ee-send {
+  margin-left:8px;
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  border:none;
+  background:linear-gradient(135deg,#4F8EF7,#6C63FF);
+  color:#fff;
+  cursor:pointer;
+}
 
-  let history = [];
-  let leadCaptured = false;
-
-  // ===== FUNCTIONS =====
-
-  function addMessage(text, type) {
-    const div = document.createElement('div');
-    div.className = 'msg ' + type;
-    div.innerText = text;
-    messages.appendChild(div);
-    messages.scrollTop = messages.scrollHeight;
+/* MOBILE */
+@media(max-width:480px){
+  #ee-box{
+    width:95vw;
+    right:0;
   }
-
-  function showTyping() {
-    const div = document.createElement('div');
-    div.className = 'typing';
-    div.id = 'typing';
-    div.innerText = "Typing...";
-    messages.appendChild(div);
-    messages.scrollTop = messages.scrollHeight;
-  }
-
-  function removeTyping() {
-    const el = document.getElementById('typing');
-    if (el) el.remove();
-  }
-
-  async function captureLead(name, email, message) {
-    try {
-      await fetch('https://rlzscyjegyorjpagguhc.supabase.co/rest/v1/leads', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': 'YOUR_ANON_KEY',
-          'Authorization': 'Bearer YOUR_ANON_KEY'
-        },
-        body: JSON.stringify({
-          bot_id: BOT_ID,
-          name,
-          email,
-          message
-        })
-      });
-    } catch (e) {
-      console.error("Lead save failed", e);
-    }
-  }
-
-  async function sendMessage() {
-    const text = input.value.trim();
-    if (!text) return;
-
-    addMessage(text, 'user');
-    history.push({ role: 'user', content: text });
-
-    input.value = '';
-
-    // Lead capture trigger
-    if (!leadCaptured && history.length >= 3) {
-      leadCaptured = true;
-      addMessage("Can I get your name and email to assist better?", 'bot');
-      return;
-    }
-
-    // If user replies after asking lead
-    if (leadCaptured && history.length === 4) {
-      const parts = text.split(" ");
-      const name = parts[0];
-      const email = parts.find(p => p.includes("@")) || "";
-
-      captureLead(name, email, text);
-    }
-
-    showTyping();
-
-    try {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          bot_id: BOT_ID,
-          message: text,
-          history
-        })
-      });
-
-      const data = await res.json();
-      removeTyping();
-
-      const reply = data.response || "I didn’t understand that.";
-      addMessage(reply, 'bot');
-      history.push({ role: 'assistant', content: reply });
-
-    } catch (err) {
-      removeTyping();
-      addMessage("⚠️ Connection error. Please try again.", 'bot');
-      console.error(err);
-    }
-  }
-
-  // ===== EVENTS =====
-  btn.onclick = () => box.style.display = box.style.display === 'flex' ? 'none' : 'flex';
-  close.onclick = () => box.style.display = 'none';
-  sendBtn.onclick = sendMessage;
-
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') sendMessage();
-  });
-
-  // ===== INIT =====
-  addMessage(WELCOME, 'bot');
-
-})();
+}
+`;
+document.head.appendChild(style);
