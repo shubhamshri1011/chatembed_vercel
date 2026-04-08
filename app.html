@@ -713,7 +713,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
    Supabase Dashboard → Settings → API
 ═══════════════════════════════════════════════════════ */
 const SUPABASE_URL = 'https://rlzscyjegyorjpagguhc.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJsenNjeWplZ3lvcmpwYWdndWhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5MzQ1ODIsImV4cCI6MjA5MDUxMDU4Mn0.qtn-uK5aaahMatrmtZahndEu8z13bxcjw_fTgbNaQ5E';
+const SUPABASE_KEY = 'APNI_ANON_KEY_YAHAN_LIKHO';
 
 /* ── Supabase client init ── */
 const { createClient } = supabase;
@@ -1051,6 +1051,8 @@ function renderBots() {
         <button class="icon-btn" title="Edit Knowledge" onclick="openKnowledgeModal('${b.id}')">📚</button>
         <button class="icon-btn" title="Re-train on website" onclick="retrain('${b.id}','${b.website_url||''}')">🔄</button>
         <button class="icon-btn" title="Get embed code" onclick="openEmbed('${b.id}','${b.name}','${b.primary_color||'#4F8EF7'}')">{ }</button>
+        <button class="icon-btn" title="Delete bot" onclick="deleteBot('${b.id}','${b.name}')"
+          style="color:#ef4444;border-color:rgba(239,68,68,0.3)">🗑</button>
       </div>
     </div>`;
   }).join('');
@@ -1099,7 +1101,9 @@ function updateMetrics() {
   document.getElementById('m-convos').textContent = totalConvos.toLocaleString();
   document.getElementById('m-leads').textContent  = userLeads.length;
   document.getElementById('m-bots').textContent   = activeBots;
-  document.getElementById('m-bots-ch').textContent= `of ${currentProfile?.convos_limit>500?3:1} allowed`;
+  const plan2 = currentProfile?.plan || 'free_trial';
+  const maxB = ['starter','growth','scale','lifetime'].includes(plan2) ? (plan2==='starter'?3:plan2==='growth'?5:20) : 1;
+  document.getElementById('m-bots-ch').textContent = `of ${maxB} allowed`;
   document.getElementById('qa-bots-txt').textContent  = `${activeBots} active`;
   document.getElementById('qa-leads-txt').textContent = `${userLeads.length} captured`;
 
@@ -1270,6 +1274,16 @@ let bmCurrentStep = 1;
 let newBotId = null;
 
 function openBotModal() {
+  /* ── Free trial: max 1 bot ── */
+  const plan = currentProfile?.plan || 'free_trial';
+  const isPaid = ['starter','growth','scale','lifetime'].includes(plan);
+  const maxBots = isPaid ? (plan==='starter'?3:plan==='growth'?5:20) : 1;
+  if(userBots.length >= maxBots) {
+    showToast('⚠️ ' + (isPaid ? plan.replace('_',' ') + ' plan allows ' + maxBots + ' bots.' : 'Free trial allows only 1 bot.') + ' Upgrade to create more.', 'error');
+    goPage('billing', null);
+    return;
+  }
+
   bmCurrentStep = 1;
   newBotId = null;
   document.getElementById('bm-name').value    = '';
@@ -1493,19 +1507,25 @@ async function trainBot(botId, url) {
       'https://rlzscyjegyorjpagguhc.supabase.co/functions/v1/train',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + SUPABASE_KEY
+        },
         body: JSON.stringify({ bot_id: botId, url: url, user_id: currentUser.id })
       }
     );
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if(res.ok && data.success) {
-      showToast('✅ Bot trained! Crawled ' + (data.pages||1) + ' page(s), ' + (data.content_length||0) + ' chars.');
+      showToast('✅ Bot trained! Crawled ' + (data.pages||1) + ' page(s), ' + Math.round((data.content_length||0)/100)/10 + 'k chars.');
     } else {
-      showToast('⚠️ Training done with basic data. Add custom knowledge below.', 'warn');
+      const errMsg = data.error || 'Unknown error';
+      console.warn('[EmbedEase] Train response:', res.status, data);
+      showToast('⚠️ Training partial — you can add knowledge manually. (' + errMsg + ')', 'warn');
     }
   } catch(e) {
-    showToast('Training request failed — check your internet.', 'error');
-    console.warn('[EmbedEase] Train error:', e);
+    console.error('[EmbedEase] Train fetch error:', e);
+    showToast('Training failed: ' + e.message, 'error');
   }
   // Refresh bot data from DB
   await loadBots();
@@ -1692,6 +1712,29 @@ async function saveKnowledge(botId) {
   showToast('✅ Knowledge saved! Bot will use this from now on.');
   document.getElementById('knModal')?.remove();
   await loadBots(); // refresh card to show new char count
+}
+
+
+/* ── deleteBot ─────────────────────────────────────────────── */
+async function deleteBot(botId, botName) {
+  if(!botId) return;
+  if(!confirm('Delete "' + botName + '"?\n\nThis will permanently delete the bot, its embed code will stop working, and all conversation data will be lost.\n\nThis cannot be undone.')) return;
+
+  showToast('Deleting bot...');
+
+  const { error } = await sb.from('bots').delete().eq('id', botId).eq('user_id', currentUser.id);
+
+  if(error) {
+    showToast('❌ Delete failed: ' + error.message, 'error');
+    console.error('[EmbedEase] Delete error:', error);
+    return;
+  }
+
+  // Remove from local array immediately (optimistic)
+  userBots = userBots.filter(b => b.id !== botId);
+  renderBots();
+  updateMetrics();
+  showToast('🗑️ Bot "' + botName + '" deleted.');
 }
 
 /* Boot */
