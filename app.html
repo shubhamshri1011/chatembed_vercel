@@ -376,7 +376,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 
 <!-- LOADING -->
 <div id="loadingScreen">
-  <div class="load-logo">Embed<span>Ease</span></div>
+  <div class="load-logo">Chat<span>Embed</span></div>
   <div class="load-spinner"></div>
   <div class="load-text">Loading...</div>
 </div>
@@ -395,10 +395,6 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <div class="divider">or sign in with email</div>
     <div class="err-msg" id="loginErr"></div>
     <div class="ok-msg"  id="loginOk"></div>
-    <div id="loginResend" style="display:none;text-align:center;margin-top:.5rem">
-      <span style="font-size:.8rem;color:var(--muted)">Didn't get the email? </span>
-      <button onclick="resendConfirmation()" style="background:none;border:none;color:var(--brand);font-size:.8rem;cursor:pointer;text-decoration:underline">Resend confirmation email</button>
-    </div>
     <div class="f-field"><label>Email Address</label><input class="f-input" type="email" id="loginEmail" placeholder="you@example.com" onkeydown="if(event.key==='Enter')doLogin()"></div>
     <div class="f-field">
       <label>Password</label>
@@ -697,7 +693,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <div class="e-head"><div class="e-title">Your embed snippet</div><button class="e-close" onclick="closeEmbed()">×</button></div>
     <p style="font-size:.83rem;color:var(--muted);margin-bottom:.85rem">Paste before &lt;/body&gt; — <a href="guide.html" target="_blank" style="color:var(--brand)">See guide for all platforms →</a></p>
     <div class="code-box">
-      <pre id="embedCode">&lt;script src="https://chatembedvercel.vercel.app/widget.js"
+      <pre id="embedCode">&lt;script src="https://cdn.embedease.io/widget.js"
   data-bot-id="YOUR_BOT_ID"
   data-color="#4F8EF7"
   data-name="Aria"&gt;
@@ -751,13 +747,6 @@ const PAGE_TITLES  = {overview:'Overview',bots:'My Bots',leads:'Leads',analytics
 async function init() {
   const loadingEl = document.getElementById('loadingScreen');
 
-  /* Safety: if supabase library not loaded, show login immediately */
-  if (typeof supabase === 'undefined' || !sb) {
-    loadingEl.style.display = 'none';
-    showAuth('loginPage');
-    return;
-  }
-
   /* If keys are not configured — show login immediately */
   if(!SUPABASE_URL || SUPABASE_URL.includes('YOUR_PROJECT')) {
     loadingEl.style.display = 'none';
@@ -776,7 +765,7 @@ async function init() {
   const timer = setTimeout(() => {
     loadingEl.style.display = 'none';
     showAuth('loginPage');
-  }, 3000);
+  }, 6000);
 
   try {
     const { data: { session }, error } = await sb.auth.getSession();
@@ -863,22 +852,18 @@ async function doLogin() {
   setBtn('loginBtn','loginSp','loginTxt', true);
   const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
   setBtn('loginBtn','loginSp','loginTxt', false);
-  if (error) {
-    let msg = error.message || 'Login failed';
-    if (msg.includes('Invalid login credentials') || msg.includes('invalid_credentials')) {
+  if (error) { 
+    let msg = error.message;
+    if(msg.includes('Invalid API key') || msg.includes('apikey')) {
+      msg = 'Configuration error — please contact support (API key issue)';
+    } else if(msg.includes('Failed to fetch') || msg.includes('fetch')) {
+      msg = 'Connection error — check your internet connection';
+    } else if(msg.includes('Email not confirmed')) {
+      msg = 'Please check your email and confirm your account first';
+    } else if(msg.includes('Invalid login credentials')) {
       msg = 'Wrong email or password. Please try again.';
-    } else if (msg.includes('Email not confirmed') || msg.includes('email_not_confirmed')) {
-      msg = 'Please confirm your email first. Check your inbox for the confirmation link.';
-      showLoginResend(true);
-    } else if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('fetch')) {
-      msg = 'Network error. Please check your internet connection and try again.';
-    } else if (msg.includes('Too many requests') || msg.includes('rate')) {
-      msg = 'Too many attempts. Please wait a few minutes and try again.';
-    } else if (msg.includes('User not found') || msg.includes('user_not_found')) {
-      msg = 'No account found with this email. Please sign up first.';
     }
-    showErr('loginErr', msg);
-    return;
+    showErr('loginErr', msg); return; 
   }
   currentUser = data.user;
   await loadProfile();
@@ -942,7 +927,6 @@ async function completeSignup() {
     email    : signupData.email,
     password : signupData.pw,
     options  : {
-      emailRedirectTo: window.location.origin + '/app.html',
       data: {
         full_name     : signupData.fname + (signupData.lname ? ' '+signupData.lname : ''),
         business_name : signupData.business,
@@ -974,14 +958,12 @@ async function completeSignup() {
     currentUser = data.user;
   }
 
-  /* Email confirmation check */
+  /* Check if email confirmation required */
   if(data.user && !data.session) {
-    /* Email confirmation is ON in Supabase — show instructions */
     showAuth('loginPage');
-    showOk('loginOk', '✅ Account created! Check your email (' + signupData.email + ') and click the confirmation link, then come back to log in.');
+    showOk('loginOk','✓ Account created! Please verify your email, then log in.');
     return;
   }
-  /* No email confirmation needed — auto login */
 
   if(selectedPlan !== 'free_trial') {
     window.location.href = 'pricing.html';
@@ -1048,32 +1030,23 @@ function renderBots() {
     list.innerHTML = `<div class="empty-state"><div class="e-icon">🤖</div><div class="e-title">No bots yet</div><div class="e-sub">Click '+ New Bot' to create your first chatbot</div></div>`;
     return;
   }
-  list.innerHTML = userBots.map(b => {
-    const ts = b.training_status || 'untrained';
-    const tsLabel = ts === 'trained' ? '🟢 Trained' : ts === 'training' ? '🔄 Training...' : ts === 'failed' ? '🔴 Train failed' : '⚪ Not trained';
-    const kbLen = b.knowledge_base ? (b.knowledge_base.length / 1000).toFixed(1) + 'k chars' : 'empty';
-    return `
+  list.innerHTML = userBots.map(b => `
     <div class="bot-card">
       <div class="bot-av" style="background:rgba(79,142,247,0.12)">${b.emoji||'💬'}</div>
       <div class="bot-info">
         <div class="bot-name">${b.name}</div>
         <div class="bot-url">${b.website_url||'No URL set'}</div>
-        <div style="font-size:.72rem;color:var(--muted);margin-top:2px">${tsLabel} · Knowledge: ${kbLen}</div>
       </div>
       <div class="bot-stats">
         <div class="bs"><div class="bs-val">${b.convos_count||0}</div><div class="bs-lbl">convos</div></div>
         <div class="bs"><div class="bs-val">${b.leads_count||0}</div><div class="bs-lbl">leads</div></div>
       </div>
       <div class="status-pill ${b.status==='live'?'live':'draft'}">● ${b.status==='live'?'Live':'Draft'}</div>
-      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-        <button class="icon-btn" title="Edit Knowledge" onclick="openKnowledgeModal('${b.id}')">📚</button>
-        <button class="icon-btn" title="Re-train on website" onclick="retrain('${b.id}','${b.website_url||''}')">🔄</button>
-        <button class="icon-btn" title="Get embed code" onclick="openEmbed('${b.id}','${b.name}','${b.primary_color||'#4F8EF7'}')">{ }</button>
-        <button class="icon-btn" title="Delete bot" onclick="deleteBot('${b.id}','${b.name}')"
-          style="color:#ef4444;border-color:rgba(239,68,68,0.3)">🗑</button>
+      <div style="display:flex;gap:.4rem">
+        <button class="icon-btn" onclick="goPage('settings',null)">✏️</button>
+        <button class="icon-btn" onclick="openEmbed('${b.id}','${b.name}','${b.primary_color||'#4F8EF7'}')">{ }</button>
       </div>
-    </div>`;
-  }).join('');
+    </div>`).join('');
 }
 
 function renderLeads() {
@@ -1119,9 +1092,7 @@ function updateMetrics() {
   document.getElementById('m-convos').textContent = totalConvos.toLocaleString();
   document.getElementById('m-leads').textContent  = userLeads.length;
   document.getElementById('m-bots').textContent   = activeBots;
-  const plan2 = currentProfile?.plan || 'free_trial';
-  const maxB = ['starter','growth','scale','lifetime'].includes(plan2) ? (plan2==='starter'?3:plan2==='growth'?5:20) : 1;
-  document.getElementById('m-bots-ch').textContent = `of ${maxB} allowed`;
+  document.getElementById('m-bots-ch').textContent= `of ${currentProfile?.convos_limit>500?3:1} allowed`;
   document.getElementById('qa-bots-txt').textContent  = `${activeBots} active`;
   document.getElementById('qa-leads-txt').textContent = `${userLeads.length} captured`;
 
@@ -1234,7 +1205,7 @@ async function doLogout() {
 ═══════════════════════════════════════════════════════ */
 function openEmbed(botId='YOUR_BOT_ID', name='Aria', color='#4F8EF7') {
   document.getElementById('embedCode').textContent =
-    `<script src="https://chatembedvercel.vercel.app/widget.js"\n  data-bot-id="${botId}"\n  data-color="${color}"\n  data-name="${name}">\n<\/script>`;
+    `<script src="https://cdn.embedease.io/widget.js"\n  data-bot-id="${botId}"\n  data-color="${color}"\n  data-name="${name}">\n<\/script>`;
   document.getElementById('embedModal').classList.add('open');
 }
 function closeEmbed() { document.getElementById('embedModal').classList.remove('open'); }
@@ -1292,16 +1263,6 @@ let bmCurrentStep = 1;
 let newBotId = null;
 
 function openBotModal() {
-  /* ── Free trial: max 1 bot ── */
-  const plan = currentProfile?.plan || 'free_trial';
-  const isPaid = ['starter','growth','scale','lifetime'].includes(plan);
-  const maxBots = isPaid ? (plan==='starter'?3:plan==='growth'?5:20) : 1;
-  if(userBots.length >= maxBots) {
-    showToast('⚠️ ' + (isPaid ? plan.replace('_',' ') + ' plan allows ' + maxBots + ' bots.' : 'Free trial allows only 1 bot.') + ' Upgrade to create more.', 'error');
-    goPage('billing', null);
-    return;
-  }
-
   bmCurrentStep = 1;
   newBotId = null;
   document.getElementById('bm-name').value    = '';
@@ -1454,13 +1415,11 @@ async function bmSaveBot() {
       }
 
       newBotId = data.id;
-      const embedCode = '<script src="https://chatembedvercel.vercel.app/widget.js" data-bot-id="' + data.id + '" data-color="' + color + '" data-name="' + name + '" data-welcome="' + welcome.replace(/"/g,"'") + '"><\/script>';
+      const embedCode = '<script src="https://cdn.embedease.io/widget.js" data-bot-id="' + data.id + '" data-color="' + color + '" data-name="' + name + '"><\/script>';
       document.getElementById('bmEmbedCode').textContent = embedCode;
       bmShowStep(4);
-      showToast('Bot created! Training on your website... 🔄');
+      showToast('Bot created successfully! 🎉');
       lastError = null;
-      // Auto-train if URL provided
-      if(url) { trainBot(data.id, url).catch(() => {}); }
       break;
     } catch(err) {
       lastError = err;
@@ -1504,280 +1463,6 @@ function toggleTheme() {
   applyTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 })();
 
-
-/* ═══════════════════════════════════════════════════════════
-   CRAWLING + KNOWLEDGE MANAGEMENT
-═══════════════════════════════════════════════════════════ */
-
-/* ── trainBot: call Edge Function to crawl + train ─────── */
-async function trainBot(botId, url) {
-  if(!botId || !url || !url.startsWith('http')) {
-    showToast('Cannot train — no valid URL set for this bot.', 'warn');
-    return;
-  }
-  showToast('🔄 Training bot on your website...');
-  // Optimistically update UI
-  const bot = userBots.find(b => b.id === botId);
-  if(bot) { bot.training_status = 'training'; renderBots(); }
-
-  try {
-    const res = await fetch(
-      'https://rlzscyjegyorjpagguhc.supabase.co/functions/v1/train',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_KEY,
-          'Authorization': 'Bearer ' + SUPABASE_KEY
-        },
-        body: JSON.stringify({ bot_id: botId, url: url, user_id: currentUser.id })
-      }
-    );
-    const data = await res.json().catch(() => ({}));
-    if(res.ok && data.success) {
-      showToast('✅ Bot trained! Crawled ' + (data.pages||1) + ' page(s), ' + Math.round((data.content_length||0)/100)/10 + 'k chars.');
-    } else {
-      const errMsg = data.error || 'Unknown error';
-      console.warn('[EmbedEase] Train response:', res.status, data);
-      showToast('⚠️ Training partial — you can add knowledge manually. (' + errMsg + ')', 'warn');
-    }
-  } catch(e) {
-    console.error('[EmbedEase] Train fetch error:', e);
-    showToast('Training failed: ' + e.message, 'error');
-  }
-  // Refresh bot data from DB
-  await loadBots();
-}
-
-/* ── retrain: triggered by 🔄 button on bot card ──────── */
-async function retrain(botId, url) {
-  if(!url || url === 'undefined' || url === '') {
-    showToast('No website URL set for this bot. Edit the bot first.', 'warn');
-    return;
-  }
-  const ok = confirm('Re-crawl ' + url + ' and update this bot\'s knowledge base?');
-  if(!ok) return;
-  await trainBot(botId, url);
-}
-
-/* ── openKnowledgeModal: show knowledge editor ─────────── */
-function openKnowledgeModal(botId) {
-  const bot = userBots.find(b => b.id === botId);
-  if(!bot) { showToast('Bot not found', 'error'); return; }
-
-  // Remove old modal if exists
-  const old = document.getElementById('knModal');
-  if(old) old.remove();
-
-  const kb = bot.knowledge_base || '';
-  const sp = bot.system_prompt || '';
-  const url = bot.website_url || '';
-
-  const modal = document.createElement('div');
-  modal.id = 'knModal';
-  modal.style.cssText = [
-    'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:999',
-    'display:flex;align-items:center;justify-content:center;padding:1rem'
-  ].join(';');
-
-  modal.innerHTML = `
-  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;
-              width:100%;max-width:680px;max-height:90vh;overflow-y:auto;padding:1.5rem">
-
-    <!-- Header -->
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
-      <div>
-        <h3 style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:.2rem">
-          📚 ${bot.name} — Knowledge Base
-        </h3>
-        <p style="font-size:.78rem;color:var(--muted)">
-          This is what your bot knows. Edit freely or re-crawl your website.
-        </p>
-      </div>
-      <button onclick="document.getElementById('knModal').remove()"
-        style="background:rgba(255,255,255,.08);border:none;border-radius:50%;
-               width:30px;height:30px;color:var(--text);font-size:1.1rem;
-               cursor:pointer;display:flex;align-items:center;justify-content:center">×</button>
-    </div>
-
-    <!-- Tabs -->
-    <div style="display:flex;gap:.5rem;margin-bottom:1rem">
-      <button id="kn-tab-kb" onclick="knSwitchTab('kb')"
-        style="flex:1;padding:.5rem;border-radius:8px;border:1px solid var(--brand);
-               background:var(--brand);color:#fff;font-family:'DM Sans',sans-serif;
-               font-size:.82rem;font-weight:500;cursor:pointer">
-        Website Content
-      </button>
-      <button id="kn-tab-sp" onclick="knSwitchTab('sp')"
-        style="flex:1;padding:.5rem;border-radius:8px;border:1px solid var(--border);
-               background:transparent;color:var(--muted);font-family:'DM Sans',sans-serif;
-               font-size:.82rem;font-weight:500;cursor:pointer">
-        System Prompt
-      </button>
-    </div>
-
-    <!-- Website Content Tab -->
-    <div id="kn-pane-kb">
-      <p style="font-size:.78rem;color:var(--muted);margin-bottom:.5rem">
-        This is the raw text crawled from your website. You can edit or add extra info here.
-        The AI uses this to answer questions about your business.
-      </p>
-      <textarea id="kn-kb-text"
-        style="width:100%;height:260px;background:var(--bg);border:1px solid var(--border);
-               border-radius:10px;padding:.75rem;color:var(--text);
-               font-family:'DM Sans',sans-serif;font-size:.82rem;line-height:1.6;
-               outline:none;resize:vertical"
-        placeholder="Your website content will appear here after training. You can also type business info manually — products, services, FAQs, pricing, contact details, etc."
-      >${escHtml(kb)}</textarea>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.5rem">
-        <span id="kn-kb-len" style="font-size:.72rem;color:var(--muted)">${kb.length} characters</span>
-        ${url ? `<button onclick="retrain('${botId}','${url}');document.getElementById('knModal').remove()"
-          style="background:transparent;border:1px solid var(--border);color:var(--muted);
-                 padding:.4rem .9rem;border-radius:7px;font-size:.78rem;cursor:pointer;
-                 font-family:'DM Sans',sans-serif">
-          🔄 Re-crawl ${url.replace(/^https?:\/\//, '').slice(0,30)}
-        </button>` : ''}
-      </div>
-    </div>
-
-    <!-- System Prompt Tab -->
-    <div id="kn-pane-sp" style="display:none">
-      <p style="font-size:.78rem;color:var(--muted);margin-bottom:.5rem">
-        This is the instruction given to the AI. It defines the bot's personality and role.
-        Auto-generated from your website — you can customise it.
-      </p>
-      <textarea id="kn-sp-text"
-        style="width:100%;height:260px;background:var(--bg);border:1px solid var(--border);
-               border-radius:10px;padding:.75rem;color:var(--text);
-               font-family:'DM Sans',sans-serif;font-size:.82rem;line-height:1.6;
-               outline:none;resize:vertical"
-        placeholder="e.g. You are a helpful assistant for Acme Corp. Answer questions about our products and services. Be friendly and concise."
-      >${escHtml(sp)}</textarea>
-    </div>
-
-    <!-- Footer actions -->
-    <div style="display:flex;gap:.75rem;margin-top:1.25rem;justify-content:flex-end">
-      <button onclick="document.getElementById('knModal').remove()"
-        style="background:transparent;border:1px solid var(--border);color:var(--muted);
-               padding:.6rem 1.25rem;border-radius:8px;cursor:pointer;
-               font-family:'DM Sans',sans-serif;font-size:.85rem">
-        Cancel
-      </button>
-      <button onclick="saveKnowledge('${botId}')"
-        style="background:var(--brand);color:#fff;border:none;
-               padding:.6rem 1.5rem;border-radius:8px;cursor:pointer;
-               font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600"
-        id="kn-save-btn">
-        Save Changes
-      </button>
-    </div>
-  </div>`;
-
-  document.body.appendChild(modal);
-
-  // Live char count
-  document.getElementById('kn-kb-text').addEventListener('input', function() {
-    document.getElementById('kn-kb-len').textContent = this.value.length + ' characters';
-  });
-
-  // Close on backdrop click
-  modal.addEventListener('click', function(e) {
-    if(e.target === modal) modal.remove();
-  });
-}
-
-function knSwitchTab(tab) {
-  const isKb = tab === 'kb';
-  // Pane visibility
-  document.getElementById('kn-pane-kb').style.display = isKb ? 'block' : 'none';
-  document.getElementById('kn-pane-sp').style.display = isKb ? 'none' : 'block';
-  // Tab active styles
-  const kbBtn = document.getElementById('kn-tab-kb');
-  const spBtn = document.getElementById('kn-tab-sp');
-  kbBtn.style.background    = isKb ? 'var(--brand)' : 'transparent';
-  kbBtn.style.color         = isKb ? '#fff'         : 'var(--muted)';
-  kbBtn.style.borderColor   = isKb ? 'var(--brand)' : 'var(--border)';
-  spBtn.style.background    = !isKb ? 'var(--brand)' : 'transparent';
-  spBtn.style.color         = !isKb ? '#fff'          : 'var(--muted)';
-  spBtn.style.borderColor   = !isKb ? 'var(--brand)'  : 'var(--border)';
-}
-
-function escHtml(s) {
-  return String(s||'')
-    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
-    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-/* ── saveKnowledge: write knowledge_base + system_prompt to DB ── */
-async function saveKnowledge(botId) {
-  const kb = document.getElementById('kn-kb-text')?.value ?? '';
-  const sp = document.getElementById('kn-sp-text')?.value ?? '';
-  const btn = document.getElementById('kn-save-btn');
-
-  if(btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
-
-  const { error } = await sb.from('bots').update({
-    knowledge_base: kb,
-    system_prompt: sp,
-  }).eq('id', botId);
-
-  if(error) {
-    showToast('❌ Save failed: ' + error.message, 'error');
-    if(btn) { btn.disabled = false; btn.textContent = 'Save Changes'; }
-    return;
-  }
-
-  showToast('✅ Knowledge saved! Bot will use this from now on.');
-  document.getElementById('knModal')?.remove();
-  await loadBots(); // refresh card to show new char count
-}
-
-
-/* ── deleteBot ─────────────────────────────────────────────── */
-async function deleteBot(botId, botName) {
-  if(!botId) return;
-  if(!confirm('Delete "' + botName + '"?\n\nThis will permanently delete the bot, its embed code will stop working, and all conversation data will be lost.\n\nThis cannot be undone.')) return;
-
-  showToast('Deleting bot...');
-
-  const { error } = await sb.from('bots').delete().eq('id', botId).eq('user_id', currentUser.id);
-
-  if(error) {
-    showToast('❌ Delete failed: ' + error.message, 'error');
-    console.error('[EmbedEase] Delete error:', error);
-    return;
-  }
-
-  // Remove from local array immediately (optimistic)
-  userBots = userBots.filter(b => b.id !== botId);
-  renderBots();
-  updateMetrics();
-  showToast('🗑️ Bot "' + botName + '" deleted.');
-}
-
-
-/* ── Resend email confirmation ── */
-async function resendConfirmation() {
-  const email = document.getElementById('loginEmail').value.trim();
-  if(!email || !email.includes('@')) {
-    showErr('loginErr', 'Enter your email address above first');
-    return;
-  }
-  const { error } = await sb.auth.resend({ type: 'signup', email });
-  if(error) {
-    showErr('loginErr', 'Could not resend: ' + error.message);
-  } else {
-    showOk('loginOk', '✅ Confirmation email resent to ' + email + '. Check your inbox!');
-    document.getElementById('loginResend').style.display = 'none';
-  }
-}
-
-/* ── Show resend button when email not confirmed error ── */
-function showLoginResend(show) {
-  const el = document.getElementById('loginResend');
-  if(el) el.style.display = show ? 'block' : 'none';
-}
-
 /* Boot */
 init();
 </script>
@@ -1816,11 +1501,6 @@ init();
         <div class="bm-field">
           <label>Website URL *</label>
           <input class="bm-input" type="url" id="bm-url" placeholder="https://mywebsite.com">
-        </div>
-        <div class="bm-field">
-          <label>Allowed Domains <span style="color:var(--muted);font-size:.75rem">(optional — restrict which sites can use this bot)</span></label>
-          <input class="bm-input" type="text" id="bm-domains" placeholder="mywebsite.com, shop.mywebsite.com">
-          <div style="font-size:.72rem;color:var(--muted);margin-top:3px">Leave empty to allow any website. Separate multiple domains with commas.</div>
         </div>
         <div class="bm-field">
           <label>Welcome Message</label>
