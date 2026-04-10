@@ -717,19 +717,28 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
    Supabase Dashboard → Settings → API
 ═══════════════════════════════════════════════════════ */
 const SUPABASE_URL = 'https://rlzscyjegyorjpagguhc.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJsenNjeWplZ3lvcmpwYWdndWhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5MzQ1ODIsImV4cCI6MjA5MDUxMDU4Mn0.qtn-uK5aaahMatrmtZahndEu8z13bxcjw_fTgbNaQ5E';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJsenNjeWplZ3lvcmpwYWdndWhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0MjU2MDMsImV4cCI6MjA1OTAwMTYwM30.p-4Bsa_yL2vGUfFnImHGPBKJYu7qMmRilLLDdHNu5Oo';
 
 /* ── Supabase client init ── */
 const { createClient } = supabase;
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: {
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: true,
-    storageKey: 'embedease-auth',
-    lock: async (name, acquireTimeout, fn) => { return await fn(); }
+let sb;
+try {
+  if (typeof createClient === 'undefined') {
+    throw new Error('Supabase library not loaded');
   }
-});
+  sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: {
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true,
+      storageKey: 'embedease-auth',
+    }
+  });
+  console.log('[EmbedEase] Supabase client initialized ✓');
+} catch(e) {
+  console.error('[EmbedEase] Supabase init failed:', e.message);
+  sb = null;
+}
 
 /* ── State ── */
 let currentUser    = null;
@@ -772,11 +781,12 @@ async function init() {
     return;
   }
 
-  /* 6 second timeout — if Supabase hangs, show login */
+  /* 2.5 second timeout — if Supabase hangs, show login */
   const timer = setTimeout(() => {
+    console.warn('[EmbedEase] Auth check timeout — showing login');
     loadingEl.style.display = 'none';
     showAuth('loginPage');
-  }, 3000);
+  }, 2500);
 
   try {
     const { data: { session }, error } = await sb.auth.getSession();
@@ -860,8 +870,19 @@ async function doLogin() {
   const pw    = document.getElementById('loginPw').value;
   if (!email || !email.includes('@')) { showErr('loginErr','Please enter a valid email'); return; }
   if (!pw || pw.length < 6)           { showErr('loginErr','Password must be at least 6 characters'); return; }
+  if (!sb) { showErr('loginErr', 'App not initialized. Please refresh the page.'); return; }
+  console.log('[EmbedEase] Attempting login for:', email);
   setBtn('loginBtn','loginSp','loginTxt', true);
-  const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+  let data, error;
+  try {
+    const result = await sb.auth.signInWithPassword({ email, password: pw });
+    data = result.data; error = result.error;
+  } catch(e) {
+    setBtn('loginBtn','loginSp','loginTxt', false);
+    showErr('loginErr', 'Network error: ' + e.message);
+    return;
+  }
+  console.log('[EmbedEase] Login result — error:', error?.message || 'none');
   setBtn('loginBtn','loginSp','loginTxt', false);
   if (error) {
     let msg = error.message || 'Login failed';
@@ -937,8 +958,12 @@ function selPlan(el) {
 }
 
 async function completeSignup() {
+  if (!sb) { showErr('s3Err', 'App not initialized. Please refresh.'); return; }
+  console.log('[EmbedEase] Attempting signup for:', signupData.email);
   setBtn('s3Btn','s3Sp','s3Txt', true);
-  const { data, error } = await sb.auth.signUp({
+  let data, error;
+  try {
+    const result = await sb.auth.signUp({
     email    : signupData.email,
     password : signupData.pw,
     options  : {
@@ -952,6 +977,13 @@ async function completeSignup() {
       }
     }
   });
+    data = result.data; error = result.error;
+  } catch(e) {
+    setBtn('s3Btn','s3Sp','s3Txt', false);
+    showErr('s3Err', 'Network error: ' + e.message);
+    return;
+  }
+  console.log('[EmbedEase] Signup result — error:', error?.message || 'none');
   setBtn('s3Btn','s3Sp','s3Txt', false);
   if(error) { 
     let msg = error.message;
@@ -1013,6 +1045,7 @@ async function doForgot() {
 ═══════════════════════════════════════════════════════ */
 async function loadProfile() {
   if(!currentUser) return;
+  console.log('[EmbedEase] Loading profile for:', currentUser.email);
   const { data } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
   currentProfile = data;
 }
@@ -1534,12 +1567,18 @@ async function trainBot(botId, url) {
       }
     );
     const data = await res.json().catch(() => ({}));
+    console.log('[EmbedEase] Train response:', res.status, data);
     if(res.ok && data.success) {
       showToast('✅ Bot trained! Crawled ' + (data.pages||1) + ' page(s), ' + Math.round((data.content_length||0)/100)/10 + 'k chars.');
+    } else if(res.status === 401) {
+      showToast('⚠️ Auth error (401) — Go to Supabase → Edge Functions → train → Settings → JWT verification OFF', 'error');
+      console.error('[EmbedEase] 401: JWT verification is ON for train function. Disable it in Supabase dashboard.');
+    } else if(res.status === 404) {
+      showToast('⚠️ Train function not deployed — deploy train Edge Function in Supabase', 'error');
     } else {
-      const errMsg = data.error || 'Unknown error';
-      console.warn('[EmbedEase] Train response:', res.status, data);
-      showToast('⚠️ Training partial — you can add knowledge manually. (' + errMsg + ')', 'warn');
+      const errMsg = data.error || ('HTTP ' + res.status);
+      console.error('[EmbedEase] Train failed:', res.status, data);
+      showToast('⚠️ Training failed: ' + errMsg + '. Check Supabase Edge Function logs.', 'error');
     }
   } catch(e) {
     console.error('[EmbedEase] Train fetch error:', e);
