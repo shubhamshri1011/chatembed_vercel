@@ -1274,11 +1274,9 @@ let bmCurrentStep = 1;
 let newBotId = null;
 
 function openBotModal() {
-  /* ── Plan detection (used for both bot limit & branding lock) ── */
+  /* ── Free trial: max 1 bot ── */
   const plan = currentProfile?.plan || 'free_trial';
   const isPaid = ['starter','growth','scale','lifetime'].includes(plan);
-
-  /* ── Free trial: max 1 bot ── */
   const maxBots = isPaid ? (plan==='starter'?3:plan==='growth'?5:20) : 1;
   if(userBots.length >= maxBots) {
     showToast('⚠️ ' + (isPaid ? plan.replace('_',' ') + ' plan allows ' + maxBots + ' bots.' : 'Free trial allows only 1 bot.') + ' Upgrade to create more.', 'error');
@@ -1301,6 +1299,8 @@ function openBotModal() {
   document.getElementById('bm3Err').style.display = 'none';
 
   /* Branding lock — free trial users cannot remove branding */
+  const plan = currentProfile?.plan || 'free_trial';
+  const isPaid = ['starter','growth','scale','lifetime'].includes(plan);
   const brandingInp = document.getElementById('bm-branding');
   const brandingNote = document.getElementById('bm-branding-note');
   if(isPaid) {
