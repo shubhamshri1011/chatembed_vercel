@@ -757,56 +757,52 @@ const PAGE_TITLES  = {overview:'Overview',bots:'My Bots',leads:'Leads',analytics
 /* ═══════════════════════════════════════════════════════
    INIT — check session on load
 ═══════════════════════════════════════════════════════ */
-async function init() {
-  const loadingEl = document.getElementById('loadingScreen');
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pw    = document.getElementById('loginPw').value;
+  if (!email || !email.includes('@')) { showErr('loginErr','Enter a valid email'); return; }
+  if (!pw || pw.length < 6)           { showErr('loginErr','Password min 6 characters'); return; }
+  if (!sb) { showErr('loginErr','App not ready — refresh page'); return; }
 
-  // STEP 1: Hard failsafe — ALWAYS show login after 3 seconds no matter what
-  const hardStop = setTimeout(() => {
-    console.warn('[EmbedEase] Hard timeout — forcing login page');
-    if (loadingEl) loadingEl.style.display = 'none';
-    if (!currentUser) showAuth('loginPage');
-  }, 3000);
+  setBtn('loginBtn','loginSp','loginTxt', true);
 
-  // STEP 2: Check if Supabase loaded
-  if (!sb || typeof sb.auth === 'undefined') {
-    clearTimeout(hardStop);
-    console.error('[EmbedEase] Supabase not available');
-    if (loadingEl) loadingEl.style.display = 'none';
-    showAuth('loginPage');
+  let data, error;
+  try {
+    // ✅ 8-second timeout — no more infinite loading
+    const result = await Promise.race([
+      sb.auth.signInWithPassword({ email, password: pw }),
+      new Promise((_, rej) =>
+        setTimeout(() => rej(new Error('Request timed out — check your internet')), 8000)
+      )
+    ]);
+    data = result.data;
+    error = result.error;
+  } catch(e) {
+    setBtn('loginBtn','loginSp','loginTxt', false);
+    showErr('loginErr', e.message);
     return;
   }
 
-  // STEP 3: Try to get existing session
-  try {
-    console.log('[EmbedEase] Checking session...');
-    const { data, error } = await Promise.race([
-      sb.auth.getSession(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
-    ]);
-    clearTimeout(hardStop);
-    if (loadingEl) loadingEl.style.display = 'none';
+  setBtn('loginBtn','loginSp','loginTxt', false); // ✅ always re-enable
 
-    if (error) {
-      console.error('[EmbedEase] Session error:', error.message);
-      showAuth('loginPage');
-      return;
-    }
-
-    if (data && data.session && data.session.user) {
-      console.log('[EmbedEase] Session found:', data.session.user.email);
-      currentUser = data.session.user;
-      await loadProfile();
-      launchDash();
-    } else {
-      console.log('[EmbedEase] No session — showing login');
-      showAuth('loginPage');
-    }
-  } catch(e) {
-    clearTimeout(hardStop);
-    console.warn('[EmbedEase] Session check failed:', e.message);
-    if (loadingEl) loadingEl.style.display = 'none';
-    showAuth('loginPage');
+  if (error) {
+    let msg = error.message || 'Login failed';
+    if (msg.includes('Invalid login credentials') || msg.includes('invalid_credentials'))
+      msg = 'Wrong email or password.';
+    else if (msg.includes('Email not confirmed'))
+      msg = 'Confirm your email first. Check inbox.';
+    showErr('loginErr', msg);
+    return;
   }
+
+  if (!data?.user) {
+    showErr('loginErr', 'Login failed — please try again');
+    return;
+  }
+
+  currentUser = data.user;
+  await loadProfile();
+  launchDash();
 }
 
 /* ── Auth state listener — wrapped safely ── */
