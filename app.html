@@ -760,65 +760,78 @@ const PAGE_TITLES  = {overview:'Overview',bots:'My Bots',leads:'Leads',analytics
 async function init() {
   const loadingEl = document.getElementById('loadingScreen');
 
-  /* Safety: if supabase library not loaded, show login immediately */
-  if (typeof supabase === 'undefined' || !sb) {
-    loadingEl.style.display = 'none';
+  // STEP 1: Hard failsafe — ALWAYS show login after 3 seconds no matter what
+  const hardStop = setTimeout(() => {
+    console.warn('[EmbedEase] Hard timeout — forcing login page');
+    if (loadingEl) loadingEl.style.display = 'none';
+    if (!currentUser) showAuth('loginPage');
+  }, 3000);
+
+  // STEP 2: Check if Supabase loaded
+  if (!sb || typeof sb.auth === 'undefined') {
+    clearTimeout(hardStop);
+    console.error('[EmbedEase] Supabase not available');
+    if (loadingEl) loadingEl.style.display = 'none';
     showAuth('loginPage');
     return;
   }
 
-  /* If keys are not configured — show login immediately */
-  if(!SUPABASE_URL || SUPABASE_URL.includes('YOUR_PROJECT')) {
-    loadingEl.style.display = 'none';
-    showAuth('loginPage');
-    return;
-  }
-  /* Allow placeholder key but warn */
-  if(!SUPABASE_KEY || SUPABASE_KEY.includes('ANON_KEY') || SUPABASE_KEY.length < 50) {
-    console.warn('[EmbedEase] Supabase anon key not configured');
-    loadingEl.style.display = 'none';
-    showAuth('loginPage');
-    return;
-  }
-
-  /* 2.5 second timeout — if Supabase hangs, show login */
-  const timer = setTimeout(() => {
-    console.warn('[EmbedEase] Auth check timeout — showing login');
-    loadingEl.style.display = 'none';
-    showAuth('loginPage');
-  }, 2500);
-
+  // STEP 3: Try to get existing session
   try {
-    const { data: { session }, error } = await sb.auth.getSession();
-    clearTimeout(timer);
-    if (session?.user) {
-      currentUser = session.user;
+    console.log('[EmbedEase] Checking session...');
+    const { data, error } = await Promise.race([
+      sb.auth.getSession(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
+    ]);
+    clearTimeout(hardStop);
+    if (loadingEl) loadingEl.style.display = 'none';
+
+    if (error) {
+      console.error('[EmbedEase] Session error:', error.message);
+      showAuth('loginPage');
+      return;
+    }
+
+    if (data && data.session && data.session.user) {
+      console.log('[EmbedEase] Session found:', data.session.user.email);
+      currentUser = data.session.user;
       await loadProfile();
       launchDash();
     } else {
+      console.log('[EmbedEase] No session — showing login');
       showAuth('loginPage');
     }
   } catch(e) {
-    clearTimeout(timer);
-    console.error('Init error:', e);
+    clearTimeout(hardStop);
+    console.warn('[EmbedEase] Session check failed:', e.message);
+    if (loadingEl) loadingEl.style.display = 'none';
     showAuth('loginPage');
   }
-  loadingEl.style.display = 'none';
 }
 
-/* ── Auth listener (handles OAuth redirects) ── */
-sb.auth.onAuthStateChange(async (event, session) => {
-  if (event === 'SIGNED_IN' && session?.user && !currentUser) {
-    currentUser = session.user;
-    await loadProfile();
-    launchDash();
-    document.getElementById('loadingScreen').style.display = 'none';
+/* ── Auth state listener — wrapped safely ── */
+(function() {
+  if (!sb || typeof sb.auth === 'undefined') return;
+  try {
+    sb.auth.onAuthStateChange(async (event, session) => {
+      console.log('[EmbedEase] Auth event:', event);
+      if (event === 'SIGNED_IN' && session && session.user && !currentUser) {
+        currentUser = session.user;
+        await loadProfile();
+        launchDash();
+        const l = document.getElementById('loadingScreen');
+        if (l) l.style.display = 'none';
+      }
+      if (event === 'SIGNED_OUT') {
+        currentUser = null;
+        currentProfile = null;
+        showAuth('loginPage');
+      }
+    });
+  } catch(e) {
+    console.warn('[EmbedEase] onAuthStateChange setup failed:', e.message);
   }
-  if (event === 'SIGNED_OUT') {
-    currentUser = null; currentProfile = null;
-    showAuth('loginPage');
-  }
-});
+})();
 
 /* ═══════════════════════════════════════════════════════
    AUTH HELPERS
@@ -1350,6 +1363,8 @@ function openBotModal() {
   document.getElementById('bm3Err').style.display = 'none';
 
   /* Branding lock — free trial users cannot remove branding */
+  const plan = currentProfile?.plan || 'free_trial';
+  const isPaid = ['starter','growth','scale','lifetime'].includes(plan);
   const brandingInp = document.getElementById('bm-branding');
   const brandingNote = document.getElementById('bm-branding-note');
   if(isPaid) {
