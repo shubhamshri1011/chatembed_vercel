@@ -1826,9 +1826,29 @@ function showLoginResend(show) {
   if(el) el.style.display = show ? 'block' : 'none';
 }
 
-/* Boot */
-init();
-</script>
+/* Boot — check existing session on load */
+(async function init() {
+  const loadingEl = document.getElementById('loadingScreen');
+  try {
+    if (!sb) throw new Error('Supabase not ready');
+    const { data: { session } } = await Promise.race([
+      sb.auth.getSession(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000))
+    ]);
+    if (session?.user) {
+      currentUser = session.user;
+      await loadProfile();
+      launchDash();
+    } else {
+      showAuth('loginPage');
+    }
+  } catch(e) {
+    console.warn('[EmbedEase] Init error:', e.message);
+    showAuth('loginPage');
+  } finally {
+    if (loadingEl) loadingEl.style.display = 'none';
+  }
+})();
 
 <!-- BOT CREATION MODAL -->
 <div class="bot-modal" id="botModal" onclick="if(event.target===this)closeBotModal()">
