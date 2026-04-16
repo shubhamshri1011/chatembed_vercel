@@ -36,6 +36,21 @@
   a { text-decoration: none; color: inherit; }
   img, svg, video { max-width: 100%; height: auto; }
 
+  /* ── ANIMATIONS (REVEAL & MICRO-INTERACTIONS) ─────────── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  .reveal.active {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .d-100 { transition-delay: 100ms; }
+  .d-200 { transition-delay: 200ms; }
+  .d-300 { transition-delay: 300ms; }
+  .d-400 { transition-delay: 400ms; }
+
   /* ── UTILITY ──────────────────────────────────────────── */
   .container { max-width: 1100px; margin: 0 auto; padding: 0 1.5rem; }
   .section   { padding: 6rem 1.5rem; }
@@ -48,9 +63,17 @@
     position: fixed; top: 0; left: 0; right: 0; z-index: 999;
     padding: 1rem 2rem;
     display: flex; align-items: center; justify-content: space-between;
+    background: rgba(10,14,26,0);
+    backdrop-filter: blur(0px);
+    border-bottom: 1px solid transparent;
+    transition: background 0.4s ease, backdrop-filter 0.4s ease, border-bottom-color 0.4s ease, box-shadow 0.4s ease, padding 0.4s ease;
+  }
+  nav.nav-scrolled {
     background: rgba(10,14,26,0.85);
     backdrop-filter: blur(14px);
-    border-bottom: 1px solid var(--border);
+    border-bottom-color: var(--border);
+    box-shadow: 0 4px 30px rgba(0,0,0,0.3);
+    padding: 0.75rem 2rem;
   }
   .nav-logo {
     font-family: 'Syne', sans-serif;
@@ -69,9 +92,9 @@
     border-radius: 8px;
     font-family: 'DM Sans', sans-serif;
     font-size: .9rem; font-weight: 500;
-    cursor: pointer; transition: opacity .2s;
+    cursor: pointer; transition: all .2s;
   }
-  .nav-cta:hover { opacity: .85; }
+  .nav-cta:hover { transform: scale(1.03); box-shadow: 0 4px 14px rgba(79, 142, 247, 0.4); }
 
   /* ── HERO ─────────────────────────────────────────────── */
   .hero {
@@ -138,18 +161,18 @@
     border-radius: 10px;
     font-family: 'DM Sans', sans-serif;
     font-size: 1rem; font-weight: 500;
-    cursor: pointer; transition: all .2s;
+    cursor: pointer; transition: all .3s ease;
     display: inline-block; text-align: center; text-decoration: none; box-sizing: border-box;
   }
-  .btn-primary:hover { background: #6FA3FF; transform: translateY(-2px); }
+  .btn-primary:hover { background: #6FA3FF; transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 24px rgba(79, 142, 247, 0.3); }
   .btn-ghost {
     background: transparent; color: var(--text);
     border: 1px solid var(--border);
     padding: .9rem 1.9rem; border-radius: 10px;
     font-family: 'DM Sans', sans-serif;
-    font-size: 1rem; cursor: pointer; transition: all .2s;
+    font-size: 1rem; cursor: pointer; transition: all .3s ease;
   }
-  .btn-ghost:hover { border-color: var(--brand); color: var(--brand); }
+  .btn-ghost:hover { border-color: var(--brand); color: var(--brand); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
   .hero-stats {
     display: flex; gap: 2.5rem; margin-top: 2.5rem;
     flex-wrap: wrap;
@@ -167,7 +190,9 @@
     border: 1px solid var(--border);
     border-radius: 16px; overflow: hidden;
     box-shadow: 0 24px 60px rgba(0,0,0,.5);
+    transition: transform 0.4s ease, box-shadow 0.4s ease;
   }
+  .demo-card:hover { transform: translateY(-4px); box-shadow: 0 30px 60px rgba(0,0,0,.6); }
   .demo-header {
     background: var(--surface2);
     padding: 1rem 1.25rem;
@@ -291,6 +316,12 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 14px; padding: 1.75rem;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  }
+  .step-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+    border-color: rgba(79,142,247,0.3);
   }
   .step-num {
     font-family: 'Syne', sans-serif;
@@ -327,7 +358,7 @@
     border-radius: 6px; font-size: .73rem;
     cursor: pointer; transition: all .2s;
   }
-  .copy-code-btn:hover { color: var(--text); border-color: var(--brand); }
+  .copy-code-btn:hover { color: var(--text); border-color: var(--brand); transform: scale(1.05); }
 
   /* ── FEATURES ─────────────────────────────────────────── */
   .features-section { padding: 2rem 1.5rem 6rem; }
@@ -339,9 +370,13 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 14px; padding: 1.75rem;
-    transition: border-color .2s;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
   }
-  .feat-card:hover { border-color: rgba(79,142,247,0.3); }
+  .feat-card:hover { 
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+    border-color: rgba(79,142,247,0.3); 
+  }
   .feat-icon {
     width: 44px; height: 44px; border-radius: 10px;
     display: flex; align-items: center;
@@ -363,9 +398,13 @@
   .testi-card {
     background: var(--card); border: 1px solid var(--border);
     border-radius: 14px; padding: 1.75rem;
-    transition: border-color .2s;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
   }
-  .testi-card:hover { border-color: rgba(79,142,247,0.3); }
+  .testi-card:hover { 
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+    border-color: rgba(79,142,247,0.3); 
+  }
   .stars { color: #FBBF24; font-size: 1.1rem; margin-bottom: 1rem; letter-spacing: .05em; }
   .testi-text { font-size: .95rem; color: var(--muted); line-height: 1.7; margin-bottom: 1.25rem; font-style: italic; }
   .testi-author { display: flex; align-items: center; gap: .75rem; }
@@ -391,9 +430,16 @@
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 16px; padding: 2rem;
-    position: relative; transition: border-color .2s;
+    position: relative; 
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  }
+  .plan:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+    border-color: rgba(79,142,247,0.3);
   }
   .plan.popular { border-color: var(--brand); background: rgba(79,142,247,0.04); }
+  .plan.popular:hover { border-color: var(--brand); }
   .popular-tag {
     position: absolute; top: -13px; left: 50%;
     transform: translateX(-50%);
@@ -432,18 +478,18 @@
     border-radius: 10px;
     font-family: 'DM Sans', sans-serif;
     font-size: .92rem; font-weight: 500;
-    cursor: pointer; transition: all .2s;
+    cursor: pointer; transition: all .3s ease;
     display: block; text-align: center; text-decoration: none; box-sizing: border-box;
   }
   .plan-btn.outline {
     background: transparent;
     border: 1px solid var(--border); color: var(--text);
   }
-  .plan-btn.outline:hover { border-color: var(--brand); color: var(--brand); }
+  .plan-btn.outline:hover { border-color: var(--brand); color: var(--brand); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
   .plan-btn.filled {
     background: var(--brand); border: none; color: #fff;
   }
-  .plan-btn.filled:hover { background: #6FA3FF; }
+  .plan-btn.filled:hover { background: #6FA3FF; transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 24px rgba(79,142,247,0.3); }
 
   /* ── WAITLIST SECTION ─────────────────────────────────── */
   .waitlist-section { padding: 6rem 1.5rem; }
@@ -453,7 +499,9 @@
     border: 1px solid var(--border);
     border-radius: 20px; padding: 2.5rem 2rem;
     margin-top: 2.5rem; text-align: left;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
   }
+  .wl-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.4); }
   .wl-card-title {
     font-family: 'Syne', sans-serif;
     font-weight: 700; font-size: 1.2rem;
@@ -478,10 +526,10 @@
     color: #fff; border: none; border-radius: 10px;
     font-family: 'Syne', sans-serif;
     font-size: .98rem; font-weight: 700;
-    cursor: pointer; transition: all .2s; letter-spacing: .02em;
+    cursor: pointer; transition: all .3s ease; letter-spacing: .02em;
     margin-top: .1rem;
   }
-  .wl-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(79,142,247,0.3); }
+  .wl-submit:hover:not(:disabled) { transform: translateY(-2px) scale(1.01); box-shadow: 0 8px 24px rgba(79,142,247,0.4); }
   .wl-submit:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .wl-note { text-align: center; font-size: .75rem; color: var(--muted); margin-top: .75rem; }
   .wl-status { min-height: 20px; text-align: center; font-size: .82rem; margin-top: .5rem; }
@@ -550,9 +598,9 @@
     background: var(--brand); color: #fff; border: none;
     border-radius: 10px; font-family: 'Syne', sans-serif;
     font-size: 1rem; font-weight: 700; cursor: pointer;
-    transition: all .2s;
+    transition: all .3s ease;
   }
-  .form-submit:hover { background: #6fa3ff; transform: translateY(-2px); }
+  .form-submit:hover { background: #6fa3ff; transform: translateY(-2px) scale(1.01); box-shadow: 0 8px 24px rgba(79,142,247,0.3); }
   .form-submit:disabled { opacity: .5; cursor: not-allowed; transform: none; }
   .form-success { text-align: center; padding: 1rem 0; display: none; }
   .form-success .check { font-size: 3rem; margin-bottom: 1rem; }
@@ -731,7 +779,7 @@
 <body>
 
 <!-- ══ NAVBAR ══════════════════════════════════════════════ -->
-<nav>
+<nav id="mainNav">
   <div class="nav-logo">Embed<span>Ease</span></div>
   <div class="nav-links">
     <a href="#how">How it works</a>
@@ -741,7 +789,7 @@
     <a href="#guide">Guide</a>
   </div>
   <div class="nav-actions" style="display:flex;gap:.65rem;align-items:center">
-    <a href="app.html" style="color:var(--brand2);font-size:.9rem;font-weight:500;text-decoration:none;padding:.5rem .9rem;border:1px solid rgba(56,226,176,0.3);border-radius:8px;transition:all .2s" onmouseover="this.style.background='rgba(56,226,176,0.1)'" onmouseout="this.style.background='transparent'">Login →</a>
+    <a href="app.html" style="color:var(--brand2);font-size:.9rem;font-weight:500;text-decoration:none;padding:.5rem .9rem;border:1px solid rgba(56,226,176,0.3);border-radius:8px;transition:all .3s ease" onmouseover="this.style.background='rgba(56,226,176,0.1)'; this.style.transform='scale(1.03)';" onmouseout="this.style.background='transparent'; this.style.transform='scale(1)';">Login →</a>
   </div>
   <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Menu">
     <span></span><span></span><span></span>
@@ -765,17 +813,17 @@
 
     <!-- LEFT: Copy -->
     <div>
-      <div class="hero-badge">
+      <div class="hero-badge reveal">
         <div class="badge-dot"></div>
         Now in Early Access — 47 spots left
       </div>
-      <h1>Your AI chatbot.<br>Live in <span class="accent">10 minutes.</span></h1>
-      <p class="hero-sub">Paste two lines of code. Get a branded AI chatbot answering questions, capturing leads, and converting visitors — 24/7 on autopilot.</p>
-      <div class="hero-actions">
+      <h1 class="reveal d-100">Your AI chatbot.<br>Live in <span class="accent">10 minutes.</span></h1>
+      <p class="hero-sub reveal d-200">Paste two lines of code. Get a branded AI chatbot answering questions, capturing leads, and converting visitors — 24/7 on autopilot.</p>
+      <div class="hero-actions reveal d-300">
         <a href="/signup" class="btn-primary">Get Early Access — Free</a>
         <button class="btn-ghost"   onclick="goTo('how')">See How It Works ↓</button>
       </div>
-      <div class="hero-stats">
+      <div class="hero-stats reveal d-400">
         <div><span class="stat-num">10 min</span><span class="stat-lbl">Average setup time</span></div>
         <div><span class="stat-num">100%</span><span class="stat-lbl">White-labeled</span></div>
         <div><span class="stat-num">24/7</span><span class="stat-lbl">Always online</span></div>
@@ -784,7 +832,7 @@
 
     <!-- RIGHT: Live demo chat -->
     <div>
-      <div class="demo-card">
+      <div class="demo-card reveal d-200">
         <div class="demo-header">
           <div class="demo-av">💬</div>
           <div>
@@ -811,8 +859,8 @@
 
 <!-- ══ LOGOS ════════════════════════════════════════════════ -->
 <div class="logos-bar">
-  <p>Works on every platform — no developer needed</p>
-  <div class="logo-strip">
+  <p class="reveal">Works on every platform — no developer needed</p>
+  <div class="logo-strip reveal d-100">
     <span>Shopify</span><span>WordPress</span><span>Webflow</span>
     <span>Wix</span><span>Framer</span><span>React</span>
   </div>
@@ -821,24 +869,24 @@
 <!-- ══ HOW IT WORKS ═════════════════════════════════════════ -->
 <section class="section" id="how">
   <div class="container">
-    <div class="sec-tag">How it works</div>
-    <h2 class="sec-title">From signup to live<br>in under 10 minutes.</h2>
-    <p class="sec-sub">No developers. No complex setup. No waiting weeks. Just a working AI chatbot on your site — today.</p>
+    <div class="sec-tag reveal">How it works</div>
+    <h2 class="sec-title reveal">From signup to live<br>in under 10 minutes.</h2>
+    <p class="sec-sub reveal">No developers. No complex setup. No waiting weeks. Just a working AI chatbot on your site — today.</p>
 
     <div class="steps">
-      <div class="step-card">
+      <div class="step-card reveal d-100">
         <div class="step-num">01</div>
         <div class="step-emoji">🏢</div>
         <h3>Tell us about your business</h3>
         <p>Paste your website URL. Our AI auto-reads and trains the chatbot on your content in under 2 minutes.</p>
       </div>
-      <div class="step-card">
+      <div class="step-card reveal d-200">
         <div class="step-num">02</div>
         <div class="step-emoji">🎨</div>
         <h3>Brand it as your own</h3>
         <p>Upload your logo, pick colors, name your bot. 100% native to your website — no EmbedEase branding.</p>
       </div>
-      <div class="step-card">
+      <div class="step-card reveal d-300">
         <div class="step-num">03</div>
         <div class="step-emoji">⚡</div>
         <h3>Paste 2 lines and go live</h3>
@@ -846,7 +894,7 @@
       </div>
     </div>
 
-    <div class="code-snippet">
+    <div class="code-snippet reveal d-200">
       <span style="position:absolute;top:.75rem;right:1rem;font-size:.72rem;color:var(--muted)">HTML</span>
       <pre><span class="c-green">&lt;script</span> <span class="c-blue">src</span>=<span class="c-orange">"https://cdn.embedease.io/widget.js"</span>
         <span class="c-blue">data-bot-id</span>=<span class="c-orange">"YOUR_BOT_ID"</span><span class="c-green">&gt;&lt;/script&gt;</span></pre>
@@ -858,35 +906,35 @@
 <!-- ══ FEATURES ═════════════════════════════════════════════ -->
 <section class="features-section" id="features">
   <div class="container">
-    <div class="sec-tag">Features</div>
-    <h2 class="sec-title">Everything you need.<br>Nothing you don't.</h2>
+    <div class="sec-tag reveal">Features</div>
+    <h2 class="sec-title reveal">Everything you need.<br>Nothing you don't.</h2>
     <div class="features-grid">
-      <div class="feat-card">
+      <div class="feat-card reveal d-100">
         <div class="feat-icon" style="background:rgba(79,142,247,0.1)">🧠</div>
         <h3>Auto-Training from URL</h3>
         <p>Paste your website URL and AI reads, crawls, and learns your entire knowledge base automatically.</p>
       </div>
-      <div class="feat-card">
+      <div class="feat-card reveal d-200">
         <div class="feat-icon" style="background:rgba(56,226,176,0.1)">🎨</div>
         <h3>100% White-Label</h3>
         <p>Full brand control — your logo, colors, custom domain, zero mention of EmbedEase anywhere.</p>
       </div>
-      <div class="feat-card">
+      <div class="feat-card reveal d-300">
         <div class="feat-icon" style="background:rgba(255,166,87,0.1)">🎯</div>
         <h3>Lead Capture Built-In</h3>
         <p>Automatically ask visitors for their email at the right moment. Leads flow into your CRM.</p>
       </div>
-      <div class="feat-card">
+      <div class="feat-card reveal d-100">
         <div class="feat-icon" style="background:rgba(167,86,255,0.1)">📊</div>
         <h3>Analytics Dashboard</h3>
         <p>See what visitors ask, which questions go unanswered, and your lead conversion rate.</p>
       </div>
-      <div class="feat-card">
+      <div class="feat-card reveal d-200">
         <div class="feat-icon" style="background:rgba(79,142,247,0.1)">🔗</div>
         <h3>CRM Integrations</h3>
         <p>Native integrations with HubSpot, Salesforce, Zapier, and Webhooks for seamless lead flow.</p>
       </div>
-      <div class="feat-card">
+      <div class="feat-card reveal d-300">
         <div class="feat-icon" style="background:rgba(56,226,176,0.1)">🏢</div>
         <h3>Agency Reseller Portal</h3>
         <p>Manage unlimited client chatbots. White-label the dashboard. Bill clients at your own markup.</p>
@@ -898,11 +946,11 @@
 <!-- ══ TESTIMONIALS ═════════════════════════════════════════ -->
 <section class="section" id="testimonials">
   <div class="container">
-    <div class="sec-tag">Testimonials</div>
-    <h2 class="sec-title">Trusted by businesses<br>across India.</h2>
-    <p class="sec-sub">Real results from real customers who added EmbedEase to their websites.</p>
+    <div class="sec-tag reveal">Testimonials</div>
+    <h2 class="sec-title reveal">Trusted by businesses<br>across India.</h2>
+    <p class="sec-sub reveal">Real results from real customers who added EmbedEase to their websites.</p>
     <div class="testi-grid">
-      <div class="testi-card">
+      <div class="testi-card reveal d-100">
         <div class="stars">★★★★★</div>
         <p class="testi-text">"We added EmbedEase to our e-commerce store in under 10 minutes. Support queries dropped by 40% and leads increased 3x within the first month. Absolutely game-changing."</p>
         <div class="testi-author">
@@ -913,7 +961,7 @@
           </div>
         </div>
       </div>
-      <div class="testi-card">
+      <div class="testi-card reveal d-200">
         <div class="stars">★★★★★</div>
         <p class="testi-text">"Our real estate agency needed 24/7 lead qualification. EmbedEase captures visitor details automatically while we sleep. Best investment we made this year — hands down."</p>
         <div class="testi-author">
@@ -924,7 +972,7 @@
           </div>
         </div>
       </div>
-      <div class="testi-card">
+      <div class="testi-card reveal d-300">
         <div class="stars">★★★★★</div>
         <p class="testi-text">"I white-labeled EmbedEase for 8 agency clients. Setup was instant, clients love the results, and it's become a significant recurring revenue stream for my agency."</p>
         <div class="testi-author">
@@ -942,12 +990,12 @@
 <!-- ══ PRICING ══════════════════════════════════════════════ -->
 <section class="pricing-section" id="pricing">
   <div class="container" style="text-align:center">
-    <div class="sec-tag" style="display:inline-block">Pricing</div>
-    <h2 class="sec-title">Pay for what you use.</h2>
-    <p class="sec-sub" style="margin:0 auto">Conversation-based pricing. No bloated seat fees. Scale up as your chatbot gets busier.</p>
+    <div class="sec-tag reveal" style="display:inline-block">Pricing</div>
+    <h2 class="sec-title reveal">Pay for what you use.</h2>
+    <p class="sec-sub reveal" style="margin:0 auto">Conversation-based pricing. No bloated seat fees. Scale up as your chatbot gets busier.</p>
 
     <div class="plans">
-      <div class="plan">
+      <div class="plan reveal d-100">
         <div class="plan-name">Starter</div>
         <div class="plan-price"><span class="plan-amount">₹2,499</span><span class="plan-period">/month</span></div>
         <div class="plan-convos">1,500 conversations/month</div>
@@ -962,7 +1010,7 @@
         <a href="/signup" class="plan-btn outline">Get Early Access</a>
       </div>
 
-      <div class="plan popular">
+      <div class="plan popular reveal d-200">
         <div class="popular-tag">Most Popular</div>
         <div class="plan-name">Growth</div>
         <div class="plan-price"><span class="plan-amount">₹7,999</span><span class="plan-period">/month</span></div>
@@ -978,7 +1026,7 @@
         <a href="/signup" class="plan-btn filled">Get Early Access</a>
       </div>
 
-      <div class="plan">
+      <div class="plan reveal d-300">
         <div class="plan-name">Scale</div>
         <div class="plan-price"><span class="plan-amount">₹24,999</span><span class="plan-period">/month</span></div>
         <div class="plan-convos">15,000 conversations/month</div>
@@ -994,7 +1042,7 @@
       </div>
     </div>
 
-    <p style="margin-top:1.5rem;font-size:.83rem;color:var(--muted)">
+    <p class="reveal d-400" style="margin-top:1.5rem;font-size:.83rem;color:var(--muted)">
       Early access members get <strong style="color:var(--brand2)">40% off</strong> their first 3 months. No credit card required to join.
     </p>
   </div>
@@ -1003,11 +1051,11 @@
 <!-- ══ WAITLIST ═════════════════════════════════════════════ -->
 <section class="waitlist-section" id="waitlist">
   <div class="wl-inner">
-    <div class="sec-tag" style="display:inline-block">Early Access</div>
-    <h2 class="sec-title">Be first in line.<br>Get 40% off launch price.</h2>
-    <p class="sec-sub" style="margin:0 auto">Join 200+ businesses already on the waitlist. Early members get priority onboarding and a locked-in discount forever.</p>
+    <div class="sec-tag reveal" style="display:inline-block">Early Access</div>
+    <h2 class="sec-title reveal">Be first in line.<br>Get 40% off launch price.</h2>
+    <p class="sec-sub reveal" style="margin:0 auto">Join 200+ businesses already on the waitlist. Early members get priority onboarding and a locked-in discount forever.</p>
 
-    <div class="wl-card">
+    <div class="wl-card reveal d-200">
       <!-- FORM VIEW -->
       <div id="wlFormView">
         <div class="wl-card-title">Reserve your spot 🚀</div>
@@ -1316,6 +1364,46 @@
     if (menu.classList.contains('open') && !menu.contains(e.target) && !ham.contains(e.target)) {
       closeMenu();
     }
+  });
+
+  /* ── SCROLL ANIMATIONS (INTERSECTION OBSERVER) ────────── */
+  document.addEventListener("DOMContentLoaded", () => {
+    // Navbar scroll effect
+    const nav = document.getElementById("mainNav");
+    window.addEventListener("scroll", () => {
+      if (window.scrollY > 20) {
+        nav.classList.add("nav-scrolled");
+      } else {
+        nav.classList.remove("nav-scrolled");
+      }
+    });
+
+    // Scroll Reveal Animation
+    const revealElements = document.querySelectorAll(".reveal");
+    const revealObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("active");
+          observer.unobserve(entry.target); 
+        }
+      });
+    }, {
+      root: null,
+      threshold: 0.1,
+      rootMargin: "0px 0px -50px 0px"
+    });
+
+    revealElements.forEach(el => revealObserver.observe(el));
+    
+    // Trigger initial check for elements already in viewport on load
+    setTimeout(() => {
+        revealElements.forEach(el => {
+            const rect = el.getBoundingClientRect();
+            if(rect.top < window.innerHeight) {
+                el.classList.add("active");
+            }
+        });
+    }, 100);
   });
 </script>
 
