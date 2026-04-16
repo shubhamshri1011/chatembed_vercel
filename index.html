@@ -491,7 +491,7 @@
   }
   .plan-btn.filled:hover { background: #6FA3FF; transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 24px rgba(79,142,247,0.3); }
 
-  /* ── WAITLIST SECTION ─────────────────────────────────── */
+  /* ── CONTACT SECTION ─────────────────────────────────── */
   .waitlist-section { padding: 6rem 1.5rem; }
   .wl-inner { max-width: 600px; margin: 0 auto; text-align: center; }
   .wl-card {
@@ -785,11 +785,11 @@
     <a href="#how">How it works</a>
     <a href="#features">Features</a>
     <a href="#pricing">Pricing</a>
-    <a href="#waitlist">Early Access</a>
-    <a href="#guide">Guide</a>
+    <a href="#contact">Contact Us</a>
+    <a href="./guide.html">Guide</a>
   </div>
   <div class="nav-actions" style="display:flex;gap:.65rem;align-items:center">
-    <a href="app.html" style="color:var(--brand2);font-size:.9rem;font-weight:500;text-decoration:none;padding:.5rem .9rem;border:1px solid rgba(56,226,176,0.3);border-radius:8px;transition:all .3s ease" onmouseover="this.style.background='rgba(56,226,176,0.1)'; this.style.transform='scale(1.03)';" onmouseout="this.style.background='transparent'; this.style.transform='scale(1)';">Login →</a>
+    <a href="/login" style="color:var(--brand2);font-size:.9rem;font-weight:500;text-decoration:none;padding:.5rem .9rem;border:1px solid rgba(56,226,176,0.3);border-radius:8px;transition:all .3s ease" onmouseover="this.style.background='rgba(56,226,176,0.1)'; this.style.transform='scale(1.03)';" onmouseout="this.style.background='transparent'; this.style.transform='scale(1)';">Login →</a>
   </div>
   <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Menu">
     <span></span><span></span><span></span>
@@ -801,8 +801,8 @@
   <a href="#how"      onclick="closeMenu()">How it works</a>
   <a href="#features" onclick="closeMenu()">Features</a>
   <a href="#pricing"  onclick="closeMenu()">Pricing</a>
-  <a href="#waitlist" onclick="closeMenu()">Early Access</a>
-  <a href="#guide"    onclick="closeMenu()">Guide</a>
+  <a href="#contact"  onclick="closeMenu()">Contact Us</a>
+  <a href="./guide.html" onclick="closeMenu()">Guide</a>
 </div>
 
 <!-- ══ HERO ════════════════════════════════════════════════ -->
@@ -820,7 +820,7 @@
       <h1 class="reveal d-100">Your AI chatbot.<br>Live in <span class="accent">10 minutes.</span></h1>
       <p class="hero-sub reveal d-200">Paste two lines of code. Get a branded AI chatbot answering questions, capturing leads, and converting visitors — 24/7 on autopilot.</p>
       <div class="hero-actions reveal d-300">
-        <a href="/signup" class="btn-primary">Get Early Access — Free</a>
+        <a href="/login" class="btn-primary">Get Early Access — Free</a>
         <button class="btn-ghost"   onclick="goTo('how')">See How It Works ↓</button>
       </div>
       <div class="hero-stats reveal d-400">
@@ -1007,7 +1007,7 @@
           <div class="pf dim"><span class="ck">—</span> Lead capture</div>
           <div class="pf dim"><span class="ck">—</span> CRM integrations</div>
         </div>
-        <a href="/signup" class="plan-btn outline">Get Early Access</a>
+        <a href="/login" class="plan-btn outline">Buy Now</a>
       </div>
 
       <div class="plan popular reveal d-200">
@@ -1023,7 +1023,7 @@
           <div class="pf"><span class="ck">✓</span> Priority support</div>
           <div class="pf dim"><span class="ck">—</span> Agency dashboard</div>
         </div>
-        <a href="/signup" class="plan-btn filled">Get Early Access</a>
+        <a href="/login" class="plan-btn filled">Buy Now</a>
       </div>
 
       <div class="plan reveal d-300">
@@ -1038,7 +1038,7 @@
           <div class="pf"><span class="ck">✓</span> Custom AI training</div>
           <div class="pf"><span class="ck">✓</span> Dedicated success manager</div>
         </div>
-        <a href="/signup" class="plan-btn outline">Get Early Access</a>
+        <a href="/login" class="plan-btn outline">Buy Now</a>
       </div>
     </div>
 
@@ -1048,18 +1048,18 @@
   </div>
 </section>
 
-<!-- ══ WAITLIST ═════════════════════════════════════════════ -->
-<section class="waitlist-section" id="waitlist">
+<!-- ══ CONTACT US ═══════════════════════════════════════════ -->
+<section class="waitlist-section" id="contact">
   <div class="wl-inner">
-    <div class="sec-tag reveal" style="display:inline-block">Early Access</div>
-    <h2 class="sec-title reveal">Be first in line.<br>Get 40% off launch price.</h2>
-    <p class="sec-sub reveal" style="margin:0 auto">Join 200+ businesses already on the waitlist. Early members get priority onboarding and a locked-in discount forever.</p>
+    <div class="sec-tag reveal" style="display:inline-block">Contact Us</div>
+    <h2 class="sec-title reveal">Contact Us</h2>
+    <p class="sec-sub reveal" style="margin:0 auto">Fill the form below and our team will get back to you within 24 hours.</p>
 
     <div class="wl-card reveal d-200">
       <!-- FORM VIEW -->
       <div id="wlFormView">
-        <div class="wl-card-title">Reserve your spot 🚀</div>
-        <div class="wl-card-sub">Takes 30 seconds. No credit card needed.</div>
+        <div class="wl-card-title">Get in touch 🚀</div>
+        <div class="wl-card-sub">Takes 30 seconds. We're here to help.</div>
 
         <div class="wl-row">
           <input class="wl-input" type="text"  id="wl_name"  placeholder="Your name">
@@ -1075,19 +1075,18 @@
         </select>
 
         <button class="wl-submit" id="wlBtn" onclick="submitWaitlist()">
-          Join Waitlist — Get 40% Off →
+          Send Message →
         </button>
         <div class="wl-status" id="wlStatus"></div>
-        <p class="wl-note">🔒 No spam. Unsubscribe anytime. We'll only email you about launch updates.</p>
+        <p class="wl-note">🔒 No spam. We'll only email you about your inquiry.</p>
       </div>
 
       <!-- SUCCESS VIEW -->
       <div class="wl-success" id="wlSuccess">
         <span class="s-emoji">🎉</span>
-        <h3>You're on the list!</h3>
-        <p id="wlSuccessMsg">We'll email you as soon as we're ready to onboard you. You've locked in your 40% early access discount.</p>
-        <a href="app.html" style="display:inline-block;margin-top:1rem;background:var(--brand);color:#fff;padding:.7rem 1.75rem;border-radius:10px;font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;text-decoration:none">Create Your Account →</a>
-        <p style="margin-top:.75rem;font-size:.78rem;color:var(--muted)">Share with a friend and move up the queue ↗</p>
+        <h3>Message Sent!</h3>
+        <p id="wlSuccessMsg">We've received your message. Our team will contact you shortly.</p>
+        <a href="/login" style="display:inline-block;margin-top:1rem;background:var(--brand);color:#fff;padding:.7rem 1.75rem;border-radius:10px;font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;text-decoration:none">Create Your Account →</a>
       </div>
     </div>
   </div>
@@ -1250,7 +1249,7 @@
     if (!email || !email.includes('@')) { flashStatus('⚠️ Valid email daalo', 'orange'); return; }
 
     btn.disabled = true;
-    btn.textContent = 'Saving...';
+    btn.textContent = 'Sending...';
     flashStatus('Google Sheet mein save ho raha hai...', '#8896B0');
 
     /* Send to Google Sheets using Image pixel trick (avoids CORS) */
@@ -1266,7 +1265,7 @@
 
       /* Show success screen first */
       document.getElementById('wlSuccessMsg').textContent =
-        `Hey ${name}! We'll email you as soon as we're ready to onboard you. You've locked in your 40% early access discount.`;
+        `Hey ${name}! We've received your message. Our team will contact you shortly.`;
 
       document.getElementById('wlFormView').style.display = 'none';
       document.getElementById('wlSuccess').style.display  = 'block';
@@ -1277,7 +1276,7 @@
 
     } catch (err) {
       btn.disabled = false;
-      btn.textContent = 'Join Waitlist — Get 40% Off →';
+      btn.textContent = 'Send Message →';
       flashStatus('❌ Error aaya. Dobara try karo.', '#F87171');
     }
   }
