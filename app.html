@@ -1103,12 +1103,19 @@ async function init() {
 }
 
 /* ── Auth listener ── */
-try { sb.auth.onAuthStateChange(async (event, session) => {
+// IMPORTANT: this callback must NOT await other Supabase calls. During the
+// Google OAuth redirect, SIGNED_IN fires while the client is still initialising,
+// so awaiting sb.from(...) here deadlocks and the user lands back on the login
+// page. Defer the work with setTimeout so the callback returns immediately.
+try { sb.auth.onAuthStateChange((event, session) => {
   if (event === 'SIGNED_IN' && session?.user && !currentUser) {
     currentUser = session.user;
-    await loadProfile(); launchDash();
-    const l = document.getElementById('loadingScreen');
-    if(l) l.style.display = 'none';
+    setTimeout(async () => {
+      try { await loadProfile(); } catch(e) { console.warn('loadProfile:', e.message); }
+      launchDash();
+      const l = document.getElementById('loadingScreen');
+      if(l) l.style.display = 'none';
+    }, 0);
   }
   if (event === 'SIGNED_OUT') {
     currentUser = null; currentProfile = null;
@@ -1178,7 +1185,8 @@ async function doLogin() {
 async function googleLogin() {
   const { error } = await sb.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: window.location.href }
+    // origin + path only (no old #hash / ?query) so it matches the Supabase Redirect URLs allow-list
+    options: { redirectTo: window.location.origin + window.location.pathname }
   });
   if (error) showToast(error.message, 'error');
 }
