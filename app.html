@@ -405,7 +405,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <div class="auth-logo"><img src="/assets/embedease-logo.webp" alt="EmbedEase" width="52" height="52" style="display:block;margin:0 auto;object-fit:contain;"></div>
     <div class="auth-title">Welcome back 👋</div>
     <div class="auth-sub">Sign in to manage your AI chatbots</div>
-    <button class="auth-btn google" onclick="googleLogin()">🌐 &nbsp;Continue with Google</button>
+    <button class="auth-btn google" onclick="googleLogin()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" style="vertical-align:middle;margin-right:10px;flex-shrink:0"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
     <div class="divider">or sign in with email</div>
     <div class="err-msg" id="loginErr"></div>
     <div class="ok-msg"  id="loginOk"></div>
@@ -440,7 +440,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <div id="step1">
       <div class="auth-title">Create account</div>
       <div class="auth-sub">Free 14-day trial — no card needed</div>
-      <button class="auth-btn google" onclick="googleLogin()">🌐 &nbsp;Continue with Google</button>
+      <button class="auth-btn google" onclick="googleLogin()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" style="vertical-align:middle;margin-right:10px;flex-shrink:0"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
       <div class="divider">or use email</div>
       <div class="err-msg" id="s1Err"></div>
       <div class="f-row">
@@ -1036,7 +1036,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 
 <script>
 /* ═══════════════════════════════════════════════════════
-   ⚠️ APNA SUPABASE CONFIG YAHAN DAALO
+   ⚠️ ADD YOUR SUPABASE CONFIG HERE
    Supabase Dashboard → Settings → API
 ═══════════════════════════════════════════════════════ */
 const SUPABASE_URL = 'https://rlzscyjegyorjpagguhc.supabase.co';
@@ -1171,8 +1171,8 @@ function showToast(msg, type='success') {
 async function doLogin() {
   const email = document.getElementById('loginEmail').value.trim();
   const pw    = document.getElementById('loginPw').value;
-  if (!email || !email.includes('@')) { showErr('loginErr','Valid email daalo'); return; }
-  if (!pw || pw.length < 6)           { showErr('loginErr','Password kam se kam 6 characters ka hona chahiye'); return; }
+  if (!email || !email.includes('@')) { showErr('loginErr','Please enter a valid email address'); return; }
+  if (!pw || pw.length < 6)           { showErr('loginErr','Password must be at least 6 characters'); return; }
   setBtn('loginBtn','loginSp','loginTxt', true);
   const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
   setBtn('loginBtn','loginSp','loginTxt', false);
@@ -1211,14 +1211,14 @@ function nextStep(n) {
     const fn = document.getElementById('s1Fname').value.trim();
     const em = document.getElementById('s1Email').value.trim();
     const pw = document.getElementById('s1Pw').value;
-    if(!fn)                    { showErr('s1Err','Naam daalo'); return; }
-    if(!em||!em.includes('@')) { showErr('s1Err','Valid email daalo'); return; }
-    if(!pw||pw.length<8)       { showErr('s1Err','Password kam se kam 8 characters ka hona chahiye'); return; }
+    if(!fn)                    { showErr('s1Err','Please enter your name'); return; }
+    if(!em||!em.includes('@')) { showErr('s1Err','Please enter a valid email address'); return; }
+    if(!pw||pw.length<8)       { showErr('s1Err','Password must be at least 8 characters'); return; }
     signupData = { fname:fn, lname:document.getElementById('s1Lname').value.trim(), email:em, pw };
     gotoStep(2);
   } else if(n===2) {
     const biz = document.getElementById('s2Biz').value.trim();
-    if(!biz) { showErr('s2Err','Business naam daalo'); return; }
+    if(!biz) { showErr('s2Err','Please enter your business name'); return; }
     signupData.business = biz;
     signupData.url      = document.getElementById('s2Url').value.trim();
     signupData.industry = document.getElementById('s2Ind').value;
@@ -1271,7 +1271,7 @@ async function completeSignup() {
   /* Check if email confirmation required */
   if(data.user && !data.session) {
     showAuth('loginPage');
-    showOk('loginOk','✓ Account banaya! Apna email check karo aur verify karo, phir login karo.');
+    showOk('loginOk','✓ Account created! Check your email to verify your address, then sign in.');
     return;
   }
 
@@ -1288,7 +1288,7 @@ async function completeSignup() {
 ═══════════════════════════════════════════════════════ */
 async function doForgot() {
   const email = document.getElementById('forgotEmail').value.trim();
-  if(!email||!email.includes('@')) { showErr('forgotErr','Valid email daalo'); return; }
+  if(!email||!email.includes('@')) { showErr('forgotErr','Please enter a valid email address'); return; }
   document.getElementById('forgotTxt').style.display='none';
   document.getElementById('forgotSp').style.display='block';
   const { error } = await sb.auth.resetPasswordForEmail(email, {
@@ -1297,7 +1297,7 @@ async function doForgot() {
   document.getElementById('forgotSp').style.display='none';
   document.getElementById('forgotTxt').style.display='block';
   if(error) { showErr('forgotErr', error.message); return; }
-  showOk('forgotOk','✓ Reset link bheja gaya! Inbox check karo.');
+  showOk('forgotOk','✓ Reset link sent! Check your inbox.');
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1919,8 +1919,8 @@ async function saveProfile() {
 async function changePassword() {
   const pw  = document.getElementById('set-pw').value;
   const pw2 = document.getElementById('set-pw2').value;
-  if(pw.length < 8)   { showToast('Password kam se kam 8 characters ka hona chahiye','error'); return; }
-  if(pw !== pw2)      { showToast('Passwords match nahi kar rahe','error'); return; }
+  if(pw.length < 8)   { showToast('Password must be at least 8 characters','error'); return; }
+  if(pw !== pw2)      { showToast('Passwords do not match','error'); return; }
   const { error } = await sb.auth.updateUser({ password: pw });
   if(error) showToast(error.message,'error');
   else showToast('Password updated!');
@@ -1930,7 +1930,7 @@ async function changePassword() {
    LOGOUT
 ═══════════════════════════════════════════════════════ */
 async function doLogout() {
-  if(!confirm('Sign out karna chahte ho?')) return;
+  if(!confirm('Do you want to sign out?')) return;
   await sb.auth.signOut();
   currentUser = null; currentProfile = null;
   userBots = []; userLeads = []; userPayments = [];
@@ -2063,8 +2063,8 @@ function bmNext(fromStep) {
   if(fromStep === 1) {
     const name = document.getElementById('bm-name').value.trim();
     const url  = document.getElementById('bm-url').value.trim();
-    if(!name) { bmShowErr('bm1Err','Bot ka naam daalo'); return; }
-    if(!url || !url.startsWith('http')) { bmShowErr('bm1Err','Valid website URL daalo (https://...)'); return; }
+    if(!name) { bmShowErr('bm1Err','Please enter a bot name'); return; }
+    if(!url || !url.startsWith('http')) { bmShowErr('bm1Err','Please enter a valid website URL (https://...)'); return; }
     document.getElementById('bm1Err').style.display = 'none';
     bmShowStep(2);
   } else if(fromStep === 2) {
@@ -2163,7 +2163,7 @@ async function bmSaveBot() {
   }
 
   if(lastError) {
-    bmShowErr('bm3Err', 'Error: ' + lastError.message + ' — Dobara try karo');
+    bmShowErr('bm3Err', 'Error: ' + lastError.message + ' — Please try again');
   }
 
   document.getElementById('bmSaveBtn').disabled = false;
@@ -2206,7 +2206,7 @@ async function trainBot(botId, url, userId) {
     });
     const d = await res.json().catch(()=>({}));
     if(res.ok&&d.success){showToast('Bot trained! ✅');await loadBots();}
-    else if(res.status===401){showToast('Supabase: JWT verification OFF karo','error');}
+    else if(res.status===401){showToast('Supabase: turn JWT verification off for this function','error');}
     else{showToast('Training failed — add knowledge manually','error');}
   }catch(e){showToast('Train error: '+e.message,'error');}
 }
@@ -2997,7 +2997,7 @@ init();
       <!-- STEP 1: Basic Info -->
       <div class="bm-section active" id="bmsec1">
         <div class="bm-sec-title">Bot ki basic info 🤖</div>
-        <div class="bm-sec-sub">Apne chatbot ka naam aur website URL daalo</div>
+        <div class="bm-sec-sub">Enter your chatbot's name and website URL</div>
         <div class="bm-err" id="bm1Err"></div>
         <div class="bm-row">
           <div class="bm-field">
@@ -3015,15 +3015,15 @@ init();
         </div>
         <div class="bm-field">
           <label>
-            Kaunsi website pe bot lagaoge? *
-            <span style="font-weight:400;color:var(--muted);font-size:.78rem"> — sirf isi site pe kaam karega</span>
+            Which website will the bot run on? *
+            <span style="font-weight:400;color:var(--muted);font-size:.78rem"> — it will only work on this site</span>
           </label>
           <input class="bm-input" type="text" id="bm-domains"
             placeholder="mywebsite.com"
             style="margin-top:.2rem">
           <div style="font-size:.75rem;color:var(--muted);margin-top:.25rem">
-            💡 Aapki website ka domain — e.g. <b>candlelora.com</b> ya <b>myshop.vercel.app</b><br>
-            Multiple sites ke liye comma se alag karo: <b>site1.com, site2.com</b>
+            💡 Your website's domain — e.g. <b>candlelora.com</b> or <b>myshop.vercel.app</b><br>
+            For multiple sites, separate them with commas: <b>site1.com, site2.com</b>
           </div>
         </div>
         <div class="bm-field">
@@ -3037,8 +3037,8 @@ init();
 
       <!-- STEP 2: Customize -->
       <div class="bm-section" id="bmsec2">
-        <div class="bm-sec-title">Bot customize karo 🎨</div>
-        <div class="bm-sec-sub">Colors aur appearance set karo</div>
+        <div class="bm-sec-title">Customize your bot 🎨</div>
+        <div class="bm-sec-sub">Set colors and appearance</div>
         <div class="bm-field">
           <label>Primary Color</label>
           <div class="bm-color-wrap">
@@ -3069,8 +3069,8 @@ init();
 
       <!-- STEP 3: Features -->
       <div class="bm-section" id="bmsec3">
-        <div class="bm-sec-title">Features on karo ⚙️</div>
-        <div class="bm-sec-sub">Kaunse features chahiye apne bot mein?</div>
+        <div class="bm-sec-title">Turn on features ⚙️</div>
+        <div class="bm-sec-sub">Which features do you want in your bot?</div>
         <div class="bm-toggle-row">
           <span>Lead Capture (email maango visitors se)</span>
           <label class="tgl"><input type="checkbox" id="bm-lead"><div class="tgl-track"></div><div class="tgl-thumb"></div></label>
@@ -3078,7 +3078,7 @@ init();
         <div class="bm-toggle-row">
           <span style="display:flex;flex-direction:column;gap:.15rem">
             <span>Show "Powered by EmbedEase"</span>
-            <span id="bm-branding-note" style="font-size:.72rem;color:var(--warn)">🔒 Growth plan pe upgrade karo to remove</span>
+            <span id="bm-branding-note" style="font-size:.72rem;color:var(--warn)">🔒 Upgrade to the Growth plan to remove</span>
           </span>
           <label class="tgl" id="bm-branding-tgl">
             <input type="checkbox" id="bm-branding" checked disabled>
@@ -3103,8 +3103,8 @@ init();
       <!-- STEP 4: Success + Embed Code -->
       <div class="bm-section" id="bmsec4">
         <div class="bm-success-icon">🎉</div>
-        <div class="bm-sec-title" style="text-align:center">Bot ready hai!</div>
-        <div class="bm-sec-sub" style="text-align:center;margin-bottom:1.25rem">Ye embed code apni website ke &lt;/body&gt; se pehle paste karo</div>
+        <div class="bm-sec-title" style="text-align:center">Your bot is ready!</div>
+        <div class="bm-sec-sub" style="text-align:center;margin-bottom:1.25rem">Paste this embed code just before the closing &lt;/body&gt; tag of your website</div>
         <div class="bm-snippet">
           <pre id="bmEmbedCode"></pre>
           <button class="bm-copy" onclick="bmCopyEmbed(this)">Copy</button>
@@ -3112,7 +3112,7 @@ init();
         <div style="background:rgba(79,142,247,0.08);border:1px solid rgba(79,142,247,0.2);border-radius:10px;padding:.85rem 1rem;margin-top:1rem;font-size:.82rem;color:var(--muted);line-height:1.6">
           💡 <strong style="color:var(--text)">WordPress:</strong> Appearance → Theme Editor → footer.php<br>
           💡 <strong style="color:var(--text)">Shopify:</strong> Online Store → Themes → Edit Code → theme.liquid<br>
-          💡 <strong style="color:var(--text)">HTML site:</strong> Seedha &lt;/body&gt; se pehle paste karo
+          💡 <strong style="color:var(--text)">HTML site:</strong> Paste it just before the closing &lt;/body&gt; tag
         </div>
         <div class="bm-actions" style="margin-top:1rem">
           <button class="bm-btn-next" onclick="closeBotModal();goPage('bots',null)">My Bots dekhao →</button>
