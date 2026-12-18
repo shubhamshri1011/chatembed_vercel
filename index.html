@@ -4,6 +4,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    /* Safety net: if Supabase sends a login (Google OAuth / password-reset) back to the
+       home page, forward it to the dashboard so the session is picked up there. */
+    (function () {
+      var q = location.search, h = location.hash;
+      if (/[?&]code=/.test(q) || /[#&]access_token=/.test(h) || /[?#&]error_description=/.test(q + h)) {
+        location.replace('/app.html' + q + h);
+      }
+    })();
+  </script>
     <link rel="canonical" href="https://embedease.in/">
 <title>EmbedEase — Growth & Marketing Platform for Indian Businesses</title>
   <meta name="description"
