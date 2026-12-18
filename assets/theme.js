@@ -27,10 +27,7 @@
       <nav class="public-nav-container">
         <div class="nav-inner">
           <a href="/index.html" class="nav-brand" aria-label="EmbedEase Home">
-            <span class="nav-brand-logo">
-              <i data-lucide="sparkles" style="width:16px;height:16px;color:#0E6B4D;"></i>
-            </span>
-            <span>EmbedEase</span>
+            <img class="brand-logo-img" src="/assets/embedease-logo.webp" alt="EmbedEase" width="40" height="40">
             <span class="badge badge-amber" style="font-size:0.65rem;padding:1px 6px;margin-left:4px;">PRO</span>
           </a>
 
@@ -80,10 +77,7 @@
           <div class="footer-grid">
             <div class="footer-col" style="max-width:320px;">
               <div class="footer-brand">
-                <span class="nav-brand-logo">
-                  <i data-lucide="sparkles" style="width:16px;height:16px;color:#0E6B4D;"></i>
-                </span>
-                <span style="font-family:var(--font-serif);font-weight:700;font-size:1.15rem;color:var(--dark-text);">EmbedEase</span>
+                <img class="brand-logo-img" src="/assets/embedease-logo.webp" alt="EmbedEase" width="40" height="40">
               </div>
               <p class="footer-desc">
                 Enterprise-grade AI chat & voice widget infrastructure for modern websites. Zero iframe lag, 100% brand control, multi-platform integrations, and deep analytics.
