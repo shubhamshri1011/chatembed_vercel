@@ -119,6 +119,7 @@
                 <li><a href="/privacy.html" class="footer-link">Privacy Policy</a></li>
                 <li><a href="/terms.html" class="footer-link">Terms of Service</a></li>
                 <li><a href="/refund.html" class="footer-link">Refund & Cancellation</a></li>
+                <li><a href="https://marketingbaba.online" class="footer-link" target="_blank" rel="noopener" title="MarketingBaba, AI product photos for Indian sellers">MarketingBaba &mdash; AI Product Photos</a></li>
               </ul>
             </div>
           </div>
