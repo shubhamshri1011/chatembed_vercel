@@ -115,6 +115,99 @@ async function generateAnswer(system: string, history: Msg[], message: string) {
   throw new Error(`All AI providers failed: ${errors.join(' | ')}`);
 }
 
+
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
+const PHONE_RE = /(?:\+?91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b/;
+
+// If a visitor types their email (and optionally phone) into the chat, save it as a lead
+// so it shows up in the dashboard CRM. One lead per bot + email.
+async function captureLeadFromMessage(
+  supabase: any,
+  bot: { id: string; user_id: string; leads_count?: number | null },
+  message: string,
+  sessionId: string | undefined,
+  pageUrl: string,
+): Promise<boolean> {
+  try {
+    const email = message.match(EMAIL_RE)?.[0]?.toLowerCase();
+    if (!email || email.length > 254) return false;
+    const phone = message.match(PHONE_RE)?.[0]?.replace(/[\s-]/g, '') || null;
+
+    const { data: existing } = await supabase
+      .from('leads')
+      .select('id, phone')
+      .eq('bot_id', bot.id)
+      .eq('email', email)
+      .limit(1)
+      .maybeSingle();
+    if (existing) {
+      if (phone && !existing.phone) await supabase.from('leads').update({ phone }).eq('id', existing.id);
+      return true; // already a lead; nothing new to count
+    }
+
+    // Attribution from the page the visitor was on (UTMs / click ids), if present
+    let q = new URLSearchParams();
+    try { q = new URL(pageUrl).searchParams; } catch (_) { /* not a valid URL */ }
+    const utm_source = q.get('utm_source');
+    let channel = 'website';
+    if (q.get('gclid') || utm_source === 'google') channel = 'google_ads';
+    else if (q.get('fbclid') || ['facebook', 'meta', 'instagram'].includes(utm_source || '')) channel = 'meta';
+    else if (q.get('ctwa_clid') || utm_source === 'whatsapp') channel = 'whatsapp';
+
+    let score = 50;
+    if (phone) score += 20;
+    if (q.get('utm_campaign')) score += 10;
+
+    const { data: lead, error } = await supabase
+      .from('leads')
+      .insert({
+        bot_id: bot.id,
+        user_id: bot.user_id,
+        email,
+        phone,
+        score,
+        score_reason: phone ? 'Shared email and phone in chat' : 'Shared email in chat',
+        status: 'new',
+        stage: 'new',
+        channel,
+        source_page: pageUrl || null,
+        utm_source,
+        utm_medium: q.get('utm_medium'),
+        utm_campaign: q.get('utm_campaign'),
+        utm_content: q.get('utm_content'),
+        utm_term: q.get('utm_term'),
+        gclid: q.get('gclid'),
+        fbclid: q.get('fbclid'),
+        ctwa_clid: q.get('ctwa_clid'),
+        session_id: sessionId || null,
+        consent: true,
+        notes: 'Captured from a chat message',
+      })
+      .select('id')
+      .single();
+    if (error) {
+      console.error('[chat] lead capture failed:', error.message);
+      return false;
+    }
+
+    await Promise.allSettled([
+      supabase.from('bots').update({ leads_count: (bot.leads_count || 0) + 1 }).eq('id', bot.id),
+      supabase.from('events').insert({
+        bot_id: bot.id,
+        session_id: sessionId || null,
+        lead_id: lead?.id,
+        name: 'lead_submitted',
+        page_url: pageUrl,
+        props: { channel, source: 'chat_message' },
+      }),
+    ]);
+    return true;
+  } catch (e: any) {
+    console.error('[chat] lead capture error:', e?.message || e);
+    return false;
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -143,7 +236,7 @@ serve(async (req) => {
     // 1. Fetch bot details
     const { data: bot, error: botError } = await supabase
       .from('bots')
-      .select('id, user_id, name, system_prompt, knowledge_base, status, convos_count')
+      .select('id, user_id, name, system_prompt, knowledge_base, status, convos_count, leads_count')
       .eq('id', bot_id)
       .single();
 
@@ -224,6 +317,9 @@ RULES:
       return reply({ error: 'The assistant is temporarily unavailable. Please try again in a moment.' }, 503);
     }
 
+    // Save an email / phone the visitor typed into the chat as a CRM lead
+    const leadCaptured = await captureLeadFromMessage(supabase, bot, message, session_id, page_url);
+
     // 5. Save the conversation (one row per visitor session, not one per message)
     const nowIso = new Date().toISOString();
     const newMsgs = [
@@ -284,7 +380,7 @@ RULES:
 
     await Promise.allSettled(writes);
 
-    return reply({ response: assistantResponse, session_id });
+    return reply({ response: assistantResponse, session_id, lead_captured: leadCaptured });
   } catch (err: any) {
     console.error('[chat] unexpected error:', err);
     return reply({ error: err.message || 'Internal server error' }, 500);

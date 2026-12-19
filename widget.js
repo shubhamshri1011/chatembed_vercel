@@ -519,6 +519,12 @@
                 : 'I could not generate a response. Please try again.';
         addMsg(rep, 'eer-b');
         hist.push({ role: 'assistant', content: rep });
+        // The visitor shared their email in the chat and it was saved as a lead: no need for the form
+        if (res.d && res.d.lead_captured && !leadDone) {
+          leadDone = true;
+          var lfc = g('eer-lf');
+          if (lfc) lfc.style.display = 'none';
+        }
       } else {
         var em = res.s === 429 ? 'Monthly chat limit reached. Please contact the website owner.' :
                  res.s === 404 ? 'This chatbot is currently offline.' :
@@ -573,7 +579,10 @@
         consent: true
       })
     })
-    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      if (!r.ok) throw new Error('lead save failed (' + r.status + ')');
+      return r.json();
+    })
     .then(function () {
       leadDone = true;
       trackEvent('lead_submitted', { email: email });
