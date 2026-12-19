@@ -606,7 +606,7 @@
           errDiv.style.cssText = 'font-size:11.5px;color:#b91c1c;margin-top:6px;line-height:1.4;text-align:center;';
           lf.appendChild(errDiv);
         }
-        errDiv.innerHTML = 'Submission failed. Please retry or email <a href="mailto:support@embedease.in" style="color:#b91c1c;font-weight:600;text-decoration:underline;">support@embedease.in</a>';
+        errDiv.innerHTML = 'Submission failed. Please retry or email <a href="mailto:shubhamshri.1110@gmail.com" style="color:#b91c1c;font-weight:600;text-decoration:underline;">shubhamshri.1110@gmail.com</a>';
       }
     });
   }

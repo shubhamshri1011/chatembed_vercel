@@ -585,7 +585,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
         <div class="metrics">
           <div class="metric"><div class="m-lbl">Conversations</div><div class="m-val" id="m-convos">0</div><div class="m-ch up" id="m-convos-ch"></div></div>
           <div class="metric"><div class="m-lbl">Leads</div><div class="m-val" id="m-leads">0</div><div class="m-ch up" id="m-leads-ch"></div></div>
-          <div class="metric"><div class="m-lbl">Resolution Rate</div><div class="m-val">78%</div><div class="m-ch up">↑ 5% this month</div></div>
+          <div class="metric"><div class="m-lbl">Lead Rate</div><div class="m-val" id="m-leadrate">—</div><div class="m-ch" style="color:var(--muted)" id="m-leadrate-ch">Leads per chat, last 30 days</div></div>
           <div class="metric"><div class="m-lbl">Active Bots</div><div class="m-val" id="m-bots">0</div><div class="m-ch" style="color:var(--muted)" id="m-bots-ch"></div></div>
         </div>
         <div class="usage-card">
@@ -767,14 +767,16 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
       <!-- ANALYTICS -->
       <div class="page" id="page-analytics">
         <div class="metrics">
-          <div class="metric"><div class="m-lbl">Avg Session</div><div class="m-val">4.2</div><div class="m-ch" style="color:var(--muted)">messages/chat</div></div>
-          <div class="metric"><div class="m-lbl">Resolution Rate</div><div class="m-val">78%</div><div class="m-ch up">↑ 5%</div></div>
-          <div class="metric"><div class="m-lbl">Lead Rate</div><div class="m-val">7.3%</div><div class="m-ch up">↑ 1.2%</div></div>
-          <div class="metric"><div class="m-lbl">Peak Hour</div><div class="m-val" style="font-size:1.3rem">2–4pm</div><div class="m-ch" style="color:var(--muted)">IST weekdays</div></div>
+          <div class="metric"><div class="m-lbl">Avg Session</div><div class="m-val" id="an-avg">—</div><div class="m-ch" style="color:var(--muted)" id="an-avg-sub">visitor messages per chat</div></div>
+          <div class="metric"><div class="m-lbl">Engagement Rate</div><div class="m-val" id="an-engage">—</div><div class="m-ch" style="color:var(--muted)" id="an-engage-sub">chats with 2+ visitor messages</div></div>
+          <div class="metric"><div class="m-lbl">Lead Rate</div><div class="m-val" id="an-leadrate">—</div><div class="m-ch" style="color:var(--muted)" id="an-leadrate-sub">leads per chat, last 30 days</div></div>
+          <div class="metric"><div class="m-lbl">Peak Hour</div><div class="m-val" id="an-peak" style="font-size:1.3rem">—</div><div class="m-ch" style="color:var(--muted)" id="an-peak-sub">IST, last 30 days</div></div>
         </div>
         <div class="chart-card">
-          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;margin-bottom:.85rem">Top questions asked</div>
-          <div style="position:relative;height:210px"><canvas id="topQChart"></canvas></div>
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;margin-bottom:.35rem">Top questions asked</div>
+          <div style="font-size:.74rem;color:var(--muted);margin-bottom:.85rem" id="topQ-sub">Most repeated visitor messages in the last 30 days</div>
+          <div id="topQ-wrap" style="position:relative;height:210px"><canvas id="topQChart"></canvas></div>
+          <div id="topQ-empty" class="empty-state" style="display:none;padding:1.5rem"><div class="e-icon">💬</div><div class="e-title">No questions yet</div><div class="e-sub">Visitor questions will appear here as people chat with your bot.</div></div>
         </div>
       </div>
 
@@ -1068,6 +1070,12 @@ let selectedPlan   = 'free_trial';
 let signupData     = {};
 let currentStep    = 1;
 let analyticsInited= false;
+let userConversations = [];
+let userEvents     = [];
+let lastAnalytics  = null;
+let lastAnalyticsLoad = 0;
+let convChartInst  = null;
+let topQChartInst  = null;
 let chartInited    = false;
 let perfChartInited= false;
 
@@ -1702,21 +1710,25 @@ function renderPerformance() {
     document.getElementById('p-won-count').textContent = `${wonLeads.length} won`;
   }
 
-  // Update Funnel
+  // Update Funnel — every number comes from real rows
   const fnClicks = document.getElementById('fn-clicks');
   if (fnClicks) {
-    const totalConvos = userBots.reduce((sum, b) => sum + (b.convos_count || 0), 0);
-    const opens = Math.round(totalConvos * 1.5);
-    fnClicks.textContent = (totalClicks || opens * 2).toLocaleString();
-    document.getElementById('fn-opens').textContent = opens.toLocaleString();
-    document.getElementById('fn-convos').textContent = totalConvos.toLocaleString();
+    const convosInRange = userConversations.filter(c => new Date(c.started_at) >= filterDateLimit).length;
+    const openSessions = new Set(
+      userEvents.filter(e => new Date(e.created_at) >= filterDateLimit).map(e => e.session_id || e.id)
+    ).size;
+    const pct = (n, d) => d > 0 ? Math.min(100, Math.round((n / d) * 100)) + '%' : '—';
+
+    fnClicks.textContent = totalClicks.toLocaleString();
+    document.getElementById('fn-opens').textContent = openSessions.toLocaleString();
+    document.getElementById('fn-convos').textContent = convosInRange.toLocaleString();
     document.getElementById('fn-leads').textContent = totalLeads.toLocaleString();
     document.getElementById('fn-won').textContent = wonLeads.length.toLocaleString();
 
-    document.getElementById('fn-rate-opens').textContent = totalClicks > 0 ? Math.round((opens / totalClicks) * 100) + '%' : '15%';
-    document.getElementById('fn-rate-convos').textContent = opens > 0 ? Math.round((totalConvos / opens) * 100) + '%' : '68%';
-    document.getElementById('fn-rate-leads').textContent = totalConvos > 0 ? Math.round((totalLeads / totalConvos) * 100) + '%' : '12%';
-    document.getElementById('fn-rate-won').textContent = totalLeads > 0 ? Math.round((wonLeads.length / totalLeads) * 100) + '%' : '18%';
+    document.getElementById('fn-rate-opens').textContent = pct(openSessions, totalClicks);
+    document.getElementById('fn-rate-convos').textContent = pct(convosInRange, openSessions);
+    document.getElementById('fn-rate-leads').textContent = pct(totalLeads, convosInRange);
+    document.getElementById('fn-rate-won').textContent = pct(wonLeads.length, totalLeads);
   }
 
   // Breakdown P&L Table
@@ -1866,12 +1878,11 @@ function launchDash() {
   document.getElementById('set-joined').value = currentProfile?.joined_at ? new Date(currentProfile.joined_at).toLocaleDateString('en-IN') : 'Today';
 
   /* Load all data */
-  loadBots();
-  loadLeads();
-  loadCampaigns();
-  loadAdSpend();
-  loadPayments();
   initChart();
+  Promise.all([loadBots(), loadLeads(), loadCampaigns(), loadAdSpend(), loadPayments()])
+    .catch(e => console.warn('Load error', e))
+    .then(() => loadAnalyticsData())
+    .catch(e => console.warn('Analytics error', e));
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1884,7 +1895,10 @@ function goPage(id, btn) {
   if(btn) btn.classList.add('active');
   else document.querySelectorAll('.nav-item').forEach(n => { if(n.getAttribute('onclick')?.includes(id)) n.classList.add('active'); });
   document.getElementById('pageTitle').textContent = PAGE_TITLES[id]||id;
-  if(id==='analytics' && !analyticsInited) { analyticsInited=true; setTimeout(initAnalyticsChart, 80); }
+  if(id==='analytics' || id==='overview' || id==='performance') {
+    if(Date.now() - lastAnalyticsLoad > 60000) loadAnalyticsData().catch(e => console.warn('Analytics error', e));
+    else if(id==='analytics') setTimeout(() => renderAnalyticsPage(lastAnalytics), 80);
+  }
   if(id==='performance') { renderPerformance(); }
   if(window.innerWidth<=900) closeSidebar();
 }
@@ -1934,6 +1948,9 @@ async function doLogout() {
   await sb.auth.signOut();
   currentUser = null; currentProfile = null;
   userBots = []; userLeads = []; userPayments = [];
+  userConversations = []; userEvents = []; lastAnalytics = null; lastAnalyticsLoad = 0;
+  if(convChartInst){ convChartInst.destroy(); convChartInst = null; }
+  if(topQChartInst){ topQChartInst.destroy(); topQChartInst = null; }
   chartInited = false; analyticsInited = false;
   showAuth('loginPage');
 }
@@ -1975,24 +1992,165 @@ function initChart() {
   if(chartInited) return; chartInited = true;
   const ctx = document.getElementById('convChart');
   if(!ctx) return;
-  new Chart(ctx.getContext('2d'), {
+  convChartInst = new Chart(ctx.getContext('2d'), {
     type:'line',
     data:{
-      labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
-      datasets:[{label:'Conversations',data:[0,0,0,0,0,0,0],borderColor:BL,backgroundColor:'rgba(14, 107, 77, 0.08)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:BL,borderWidth:2}]
+      labels:[],
+      datasets:[{label:'Conversations',data:[],borderColor:BL,backgroundColor:'rgba(14, 107, 77, 0.08)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:BL,borderWidth:2}]
     },
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(15, 18, 16, 0.06)'},ticks:{color:MU,font:{size:11}}},y:{grid:{color:'rgba(15, 18, 16, 0.06)'},ticks:{color:MU,font:{size:11}},beginAtZero:true}}}
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(15, 18, 16, 0.06)'},ticks:{color:MU,font:{size:11}}},y:{grid:{color:'rgba(15, 18, 16, 0.06)'},ticks:{color:MU,font:{size:11},precision:0},beginAtZero:true}}}
   });
+  if(lastAnalytics) renderOverviewTrend(lastAnalytics);
 }
 
-function initAnalyticsChart() {
-  new Chart(document.getElementById('topQChart').getContext('2d'), {
+/* ═══════════════════════════════════════════════════════
+   REAL ANALYTICS — everything below is computed from the
+   conversations, events and leads tables. No placeholder data.
+═══════════════════════════════════════════════════════ */
+/* ANALYTICS-CALC-START */
+const ANALYTICS_EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+const ANALYTICS_PHONE_RE = /(?:\+?91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b/g;
+
+function computeAnalytics(convos, leads, nowMs) {
+  const DAY = 864e5;
+  const istDay = ms => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const istHour = ms => Number(new Date(ms).toLocaleString('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false })) % 24;
+  const hour12 = h => { h = ((h % 24) + 24) % 24; return (h % 12 || 12) + (h < 12 ? 'am' : 'pm'); };
+
+  const convs = (convos || []).filter(c => c && c.started_at && nowMs - new Date(c.started_at).getTime() <= 30 * DAY);
+  const lds   = (leads  || []).filter(l => l && l.captured_at && nowMs - new Date(l.captured_at).getTime() <= 30 * DAY);
+
+  // Last 7 IST days (oldest first)
+  const dayKeys = [];
+  for (let i = 6; i >= 0; i--) dayKeys.push(istDay(nowMs - i * DAY));
+  const perDay = Object.fromEntries(dayKeys.map(k => [k, 0]));
+  convs.forEach(c => { const k = istDay(new Date(c.started_at).getTime()); if (k in perDay) perDay[k]++; });
+  const trendLabels = dayKeys.map(k => new Date(k + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }));
+  const trendCounts = dayKeys.map(k => perDay[k]);
+
+  // This week vs previous week
+  const inWindow = (ms, fromDays, toDays) => { const age = nowMs - ms; return age >= fromDays * DAY && age < toDays * DAY; };
+  const convWeek  = convs.filter(c => inWindow(new Date(c.started_at).getTime(), 0, 7)).length;
+  const convPrev  = convs.filter(c => inWindow(new Date(c.started_at).getTime(), 7, 14)).length;
+  const leadWeek  = lds.filter(l => inWindow(new Date(l.captured_at).getTime(), 0, 7)).length;
+  const leadPrev  = lds.filter(l => inWindow(new Date(l.captured_at).getTime(), 7, 14)).length;
+
+  // Visitor messages per conversation
+  const userMsgs = c => (Array.isArray(c.messages) ? c.messages : []).filter(m => m && m.role === 'user' && typeof m.content === 'string' && m.content.trim());
+  const msgCounts = convs.map(c => userMsgs(c).length);
+  const avgMsgs = convs.length ? msgCounts.reduce((a, b) => a + b, 0) / convs.length : null;
+  const engagement = convs.length ? (msgCounts.filter(n => n >= 2).length / convs.length) * 100 : null;
+  const leadRate = convs.length ? Math.min(100, (lds.length / convs.length) * 100) : null;
+
+  // Peak hour (IST)
+  let peakLabel = null;
+  if (convs.length) {
+    const hist = new Array(24).fill(0);
+    convs.forEach(c => { hist[istHour(new Date(c.started_at).getTime())]++; });
+    const best = hist.indexOf(Math.max(...hist));
+    peakLabel = hour12(best) + ' – ' + hour12(best + 1);
+  }
+
+  // Most repeated visitor messages, with emails / phone numbers masked
+  const seen = new Map();
+  convs.forEach(c => {
+    const when = new Date(c.started_at).getTime();
+    userMsgs(c).forEach(m => {
+      let t = m.content.replace(/\s+/g, ' ').trim();
+      const onlyContact = t.replace(ANALYTICS_EMAIL_RE, '').replace(ANALYTICS_PHONE_RE, '').replace(/[\s,.;:+-]/g, '') === '';
+      if (onlyContact || t.length < 3) return;
+      t = t.replace(ANALYTICS_EMAIL_RE, '[email]').replace(ANALYTICS_PHONE_RE, '[phone]');
+      const key = t.toLowerCase().replace(/[?!.\s]+$/g, '');
+      const row = seen.get(key) || { label: t.length > 60 ? t.slice(0, 57) + '…' : t, count: 0, last: 0 };
+      row.count++; row.last = Math.max(row.last, when);
+      seen.set(key, row);
+    });
+  });
+  const topQuestions = [...seen.values()].sort((a, b) => b.count - a.count || b.last - a.last).slice(0, 5);
+
+  return {
+    trendLabels, trendCounts, convWeek, convPrev, leadWeek, leadPrev,
+    convs30: convs.length, leads30: lds.length,
+    avgMsgs, engagement, leadRate, peakLabel, topQuestions,
+  };
+}
+/* ANALYTICS-CALC-END */
+
+async function loadAnalyticsData() {
+  if(!currentUser) return;
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const [cRes, eRes] = await Promise.all([
+    sb.from('conversations').select('id,bot_id,msg_count,messages,started_at,session_id')
+      .eq('user_id', currentUser.id).gte('started_at', since).order('started_at', { ascending: false }).limit(1000),
+    sb.from('events').select('id,name,session_id,created_at')
+      .eq('name', 'widget_opened').gte('created_at', since).order('created_at', { ascending: false }).limit(1000)
+  ]);
+  if (cRes.error) console.warn('Analytics: conversations', cRes.error.message);
+  if (eRes.error) console.warn('Analytics: events', eRes.error.message);
+  userConversations = cRes.data || [];
+  userEvents = eRes.data || [];
+  lastAnalyticsLoad = Date.now();
+  renderAnalyticsAll();
+}
+
+function renderAnalyticsAll() {
+  lastAnalytics = computeAnalytics(userConversations, userLeads, Date.now());
+  renderOverviewAnalytics(lastAnalytics);
+  renderOverviewTrend(lastAnalytics);
+  renderAnalyticsPage(lastAnalytics);
+  renderPerformance();
+}
+
+function setTxt(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+
+function setDelta(id, cur, prev) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('up');
+  el.style.color = 'var(--muted)';
+  if (cur === 0 && prev === 0) { el.textContent = 'No activity in the last 14 days'; return; }
+  if (prev === 0) { el.textContent = '↑ ' + cur + ' this week (none last week)'; el.classList.add('up'); el.style.color = ''; return; }
+  const d = cur - prev;
+  if (d === 0) { el.textContent = 'Same as last week'; return; }
+  el.textContent = (d > 0 ? '↑ ' : '↓ ') + Math.abs(d) + ' vs last week';
+  if (d > 0) { el.classList.add('up'); el.style.color = ''; } else { el.style.color = '#b91c1c'; }
+}
+
+function renderOverviewAnalytics(a) {
+  setDelta('m-convos-ch', a.convWeek, a.convPrev);
+  setDelta('m-leads-ch', a.leadWeek, a.leadPrev);
+  setTxt('m-leadrate', a.leadRate === null ? '—' : a.leadRate.toFixed(1) + '%');
+  setTxt('m-leadrate-ch', a.convs30 ? a.leads30 + ' leads from ' + a.convs30 + ' chats (30 days)' : 'No chats yet');
+}
+
+function renderOverviewTrend(a) {
+  if (!convChartInst) return;
+  convChartInst.data.labels = a.trendLabels;
+  convChartInst.data.datasets[0].data = a.trendCounts;
+  convChartInst.update();
+}
+
+function renderAnalyticsPage(a) {
+  if (!a) return;
+  setTxt('an-avg', a.avgMsgs === null ? '—' : a.avgMsgs.toFixed(1));
+  setTxt('an-engage', a.engagement === null ? '—' : Math.round(a.engagement) + '%');
+  setTxt('an-leadrate', a.leadRate === null ? '—' : a.leadRate.toFixed(1) + '%');
+  setTxt('an-leadrate-sub', a.convs30 ? a.leads30 + ' leads from ' + a.convs30 + ' chats (30 days)' : 'no chats yet');
+  setTxt('an-peak', a.peakLabel || '—');
+  setTxt('an-peak-sub', a.convs30 ? 'IST · based on ' + a.convs30 + ' chats (30 days)' : 'IST · no chats yet');
+
+  const wrap = document.getElementById('topQ-wrap'), empty = document.getElementById('topQ-empty');
+  const canvas = document.getElementById('topQChart');
+  if (!wrap || !empty || !canvas) return;
+  if (topQChartInst) { topQChartInst.destroy(); topQChartInst = null; }
+  if (!a.topQuestions.length) { wrap.style.display = 'none'; empty.style.display = 'block'; return; }
+  empty.style.display = 'none'; wrap.style.display = 'block';
+  topQChartInst = new Chart(canvas.getContext('2d'), {
     type:'bar',
-    data:{labels:['Pricing?','Shipping?','Refund policy','How to order?','Contact info'],datasets:[{data:[312,245,189,156,98],backgroundColor:BL,borderRadius:4}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(15, 18, 16, 0.06)'},ticks:{color:MU,font:{size:11}}},y:{grid:{display:false},ticks:{color:MU,font:{size:11}}}}}
+    data:{labels:a.topQuestions.map(q => q.label),datasets:[{label:'Times asked',data:a.topQuestions.map(q => q.count),backgroundColor:BL,borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(15, 18, 16, 0.06)'},ticks:{color:MU,font:{size:11},precision:0},beginAtZero:true},y:{grid:{display:false},ticks:{color:MU,font:{size:11}}}}}
   });
 }
-
 
 /* ═══════════════════════════════════════════════════════
    BOT CREATION FLOW
