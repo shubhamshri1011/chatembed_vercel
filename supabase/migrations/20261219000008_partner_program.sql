@@ -56,6 +56,11 @@ CREATE TABLE IF NOT EXISTS public.commissions (
   paid_at     TIMESTAMPTZ,
   created_at  TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.commissions ADD COLUMN IF NOT EXISTS payment_id          UUID REFERENCES public.payments(id) ON DELETE CASCADE;
+ALTER TABLE public.commissions ADD COLUMN IF NOT EXISTS amount              NUMERIC(10,2) DEFAULT 0;
+ALTER TABLE public.commissions ADD COLUMN IF NOT EXISTS status              TEXT DEFAULT 'pending';
+ALTER TABLE public.commissions ADD COLUMN IF NOT EXISTS paid_at             TIMESTAMPTZ;
+ALTER TABLE public.commissions ADD COLUMN IF NOT EXISTS created_at          TIMESTAMPTZ DEFAULT NOW();
 ALTER TABLE public.commissions ADD COLUMN IF NOT EXISTS commission_amount   NUMERIC(12,2);
 ALTER TABLE public.commissions ADD COLUMN IF NOT EXISTS subscription_amount NUMERIC(12,2);
 ALTER TABLE public.commissions ADD COLUMN IF NOT EXISTS commission_rate     NUMERIC(5,2);
