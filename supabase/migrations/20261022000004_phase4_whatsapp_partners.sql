@@ -290,7 +290,7 @@ CREATE POLICY "commissions_admin_all" ON public.commissions
 
 -- ── 11. Server-Side Referral Attribution Trigger ─────────────
 CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $
+RETURNS TRIGGER AS $$
 DECLARE
   v_ref_code text;
   v_partner_id uuid;
@@ -328,7 +328,7 @@ BEGIN
 
   RETURN new;
 END;
-$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 -- Ensure auth trigger is active
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
