@@ -1,6 +1,13 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
-import { hmac } from 'https://deno.land/x/hmac@v2.0.1/mod.ts';
+
+// HMAC-SHA256 (hex) using the built-in Web Crypto API: no external import needed.
+async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
+  return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 const PLAN_LIMITS: Record<string, number> = {
   starter: 1000,
@@ -19,15 +26,17 @@ serve(async (req) => {
     const signature = req.headers.get('x-razorpay-signature');
     const rawBody = await req.text();
 
-    // 1. Verify signature if secret is configured
-    if (webhookSecret) {
-      if (!signature) {
-        return new Response(JSON.stringify({ error: 'Missing signature' }), { status: 400 });
-      }
-      const generatedSignature = hmac('sha256', webhookSecret, rawBody, 'utf8', 'hex');
-      if (generatedSignature !== signature) {
-        return new Response(JSON.stringify({ error: 'Invalid webhook signature' }), { status: 400 });
-      }
+    // 1. Verify signature. Fail closed: without the secret anyone could fake a payment.
+    if (!webhookSecret) {
+      console.error('RAZORPAY_WEBHOOK_SECRET is not set');
+      return new Response(JSON.stringify({ error: 'Webhook not configured' }), { status: 500 });
+    }
+    if (!signature) {
+      return new Response(JSON.stringify({ error: 'Missing signature' }), { status: 400 });
+    }
+    const generatedSignature = await hmacSha256Hex(webhookSecret, rawBody);
+    if (generatedSignature !== signature) {
+      return new Response(JSON.stringify({ error: 'Invalid webhook signature' }), { status: 400 });
     }
 
     const payload = JSON.parse(rawBody);
