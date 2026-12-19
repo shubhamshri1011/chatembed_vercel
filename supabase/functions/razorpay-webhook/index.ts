@@ -1,4 +1,4 @@
-﻿import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
+import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 import { hmac } from 'https://deno.land/x/hmac@v2.0.1/mod.ts';
 
@@ -89,31 +89,41 @@ serve(async (req) => {
         })
         .eq('id', userId);
 
-      // Check for partner client attribution
+      // Partner attribution: every successful payment by a referred client earns the partner
+      // a recurring commission. Only ACTIVE (approved) partners earn, never on their own payments.
       const { data: partnerClient } = await supabase
         .from('partner_clients')
-        .select('partner_id, partners(id, commission_rate, referral_code)')
+        .select('partner_id, partners(id, user_id, status, commission_rate)')
         .or(`client_id.eq.${userId},client_user_id.eq.${userId}`)
         .maybeSingle();
 
-      if (partnerClient && paymentRecord?.id) {
-        const partner = partnerClient.partners as any;
-        const rate = Number(partner?.commission_rate || 20.0);
-        const commissionAmount = (amountRupees * rate) / 100;
+      const partner = (partnerClient as any)?.partners;
+      if (partnerClient && partner && paymentRecord?.id) {
+        if (partner.status !== 'active') {
+          console.log(`Partner ${partner.id} is ${partner.status}; no commission for payment ${paymentId}`);
+        } else if (partner.user_id === userId) {
+          console.log('Self-referral ignored');
+        } else {
+          const rate = Number(partner.commission_rate || 20.0);
+          const commissionAmount = Math.round(amountRupees * rate) / 100;
 
-        await supabase.from('commissions').insert({
-          partner_id: partnerClient.partner_id,
-          payment_id: paymentRecord.id,
-          amount: commissionAmount,
-          commission_amount: commissionAmount,
-          subscription_amount: amountRupees,
-          commission_rate: rate,
-          client_user_id: userId,
-          status: 'pending',
-          created_at: new Date().toISOString(),
-        });
-
-        console.log(`Commission created: ₹${commissionAmount} for partner ${partnerClient.partner_id}`);
+          const { error: comErr } = await supabase.from('commissions').insert({
+            partner_id: partnerClient.partner_id,
+            payment_id: paymentRecord.id,
+            amount: commissionAmount,
+            commission_amount: commissionAmount,
+            subscription_amount: amountRupees,
+            commission_rate: rate,
+            client_user_id: userId,
+            status: 'pending',
+          });
+          // A unique index on payment_id makes webhook retries harmless (duplicate = ignored)
+          if (comErr && !/duplicate|unique/i.test(comErr.message)) {
+            console.error('Commission insert failed:', comErr.message);
+          } else if (!comErr) {
+            console.log(`Commission created: ₹${commissionAmount} for partner ${partnerClient.partner_id}`);
+          }
+        }
       }
     }
 
@@ -142,7 +152,8 @@ serve(async (req) => {
               status: 'cancelled',
               payout_ref: 'REVERSED_DUE_TO_REFUND',
             })
-            .eq('payment_id', paymentRecord.id);
+            .eq('payment_id', paymentRecord.id)
+            .neq('status', 'paid');
 
           console.log(`Commission reversed on refund for payment ${paymentId}`);
         }

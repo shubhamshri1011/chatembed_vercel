@@ -923,13 +923,17 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
           </div>
         </div>
         <div id="partner-dashboard-section" style="display:none">
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.25rem">
+          <div id="p-pending-note" class="err-msg" style="display:none;background:#fff8e6;color:#8a5a00;border:1px solid #f0d28a;margin-bottom:1rem"></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-bottom:1.25rem">
             <div class="card"><div class="card-body" style="text-align:center">
               <div style="font-family:'Fraunces',serif;font-size:1.8rem;font-weight:700" id="p-stat-clients">0</div>
-              <div style="font-size:.75rem;color:var(--muted)">Total Clients</div></div></div>
+              <div style="font-size:.75rem;color:var(--muted)">Referred Clients</div></div></div>
             <div class="card"><div class="card-body" style="text-align:center">
-              <div style="font-family:'Fraunces',serif;font-size:1.8rem;font-weight:700;color:var(--brand)" id="p-stat-pending">₹0</div>
-              <div style="font-size:.75rem;color:var(--muted)">Pending Commission</div></div></div>
+              <div style="font-family:'Fraunces',serif;font-size:1.8rem;font-weight:700;color:var(--brand)" id="p-stat-payable">₹0</div>
+              <div style="font-size:.75rem;color:var(--muted)">Payable Now</div></div></div>
+            <div class="card"><div class="card-body" style="text-align:center">
+              <div style="font-family:'Fraunces',serif;font-size:1.8rem;font-weight:700;color:var(--muted)" id="p-stat-pending">₹0</div>
+              <div style="font-size:.75rem;color:var(--muted)">In 7-day Hold</div></div></div>
             <div class="card"><div class="card-body" style="text-align:center">
               <div style="font-family:'Fraunces',serif;font-size:1.8rem;font-weight:700;color:var(--brand2)" id="p-stat-paid">₹0</div>
               <div style="font-size:.75rem;color:var(--muted)">Total Paid Out</div></div></div>
@@ -952,6 +956,38 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
                 <div style="font-size:.78rem;color:var(--muted)">Commission: <strong id="p-commission-pct">20%</strong> of client MRR</div>
                 <div style="font-size:.78rem;color:var(--muted);margin-top:.25rem">Ref Code: <strong id="p-ref-code">—</strong></div>
               </div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem">
+            <div class="card">
+              <div class="card-head"><div class="card-title">Payout Details (UPI)</div></div>
+              <div class="card-body">
+                <div id="p-payout-err" class="err-msg"></div>
+                <label class="f-label">UPI ID</label>
+                <input class="f-input" id="p-upi" placeholder="name@okhdfcbank" autocomplete="off">
+                <label class="f-label">Account holder name</label>
+                <input class="f-input" id="p-upi-name" placeholder="Name as on bank account" autocomplete="off">
+                <button class="save-btn" style="width:100%;margin-top:.6rem" id="p-payout-btn" onclick="savePayoutDetails()">Save payout details</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div class="card-title">How you get paid</div></div>
+              <div class="card-body" style="font-size:.8rem;color:var(--muted);line-height:1.7">
+                <div>1. Share your link. Anyone who signs up through it becomes your client.</div>
+                <div>2. Each time that client pays EmbedEase, you earn <strong id="p-how-pct">20%</strong> of the payment, every month they stay.</div>
+                <div>3. A commission is held for <strong>7 days</strong> (refund window), then becomes <strong>Payable</strong>.</div>
+                <div>4. Once payable is ₹500 or more, we pay it to your UPI ID and record the transaction reference below.</div>
+                <div>Refunded payments cancel their commission. You must be an approved partner to earn.</div>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:1.25rem">
+            <div class="card-head"><div class="card-title">Payout History</div></div>
+            <div class="card-body">
+              <table class="leads-table" style="width:100%">
+                <thead><tr><th>Date</th><th>Amount (₹)</th><th>Method</th><th>Reference</th></tr></thead>
+                <tbody id="p-payouts-tbody"><tr><td colspan="4" style="text-align:center;color:var(--muted);padding:1.2rem">No payouts yet</td></tr></tbody>
+              </table>
             </div>
           </div>
           <div class="card">
@@ -1069,6 +1105,10 @@ let activeLeadItem = null;
 let selectedPlan   = 'free_trial';
 let signupData     = {};
 let currentStep    = 1;
+try {
+  const _r = new URLSearchParams(location.search).get('ref');
+  if (_r && /^[A-Za-z0-9]{3,20}$/.test(_r.trim())) localStorage.setItem('embedease_ref', _r.trim().toUpperCase());
+} catch(e) {}
 let analyticsInited= false;
 let userConversations = [];
 let userEvents     = [];
@@ -1244,7 +1284,7 @@ function selPlan(el) {
 
 async function completeSignup() {
   setBtn('s3Btn','s3Sp','s3Txt', true);
-  const refCode = localStorage.getItem('embedease_ref');
+  const refCode = (localStorage.getItem('embedease_ref') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
   const { data, error } = await sb.auth.signUp({
     email    : signupData.email,
     password : signupData.pw,
@@ -1900,6 +1940,8 @@ function goPage(id, btn) {
     else if(id==='analytics') setTimeout(() => renderAnalyticsPage(lastAnalytics), 80);
   }
   if(id==='performance') { renderPerformance(); }
+  if(id==='partners') { loadPartnersTab(); }
+  if(id==='admin') { loadAdminTab(); }
   if(window.innerWidth<=900) closeSidebar();
 }
 
@@ -2825,15 +2867,24 @@ async function triggerSendCampaign(campaignId) {
 
 let currentPartnerRecord = null;
 
+const PARTNER_HOLD_DAYS = 7;
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 async function loadPartnersTab() {
   if (!currentUser) return;
 
   try {
-    const { data: partner } = await sb
+    const { data: partner, error: pErr } = await sb
       .from('partners')
       .select('*')
       .eq('user_id', currentUser.id)
       .maybeSingle();
+
+    if (pErr) {
+      // Never show the apply form on a read error: the user may already be a partner.
+      showToast('Could not load partner account: ' + pErr.message, 'error');
+      return;
+    }
 
     if (!partner) {
       document.getElementById('partner-apply-section').style.display = 'block';
@@ -2845,61 +2896,97 @@ async function loadPartnersTab() {
     document.getElementById('partner-apply-section').style.display = 'none';
     document.getElementById('partner-dashboard-section').style.display = 'block';
 
-    const refLink = `https://embedease.in/?ref=${partner.ref_code}`;
-    document.getElementById('p-ref-link').textContent = refLink;
-    document.getElementById('p-ref-code').textContent = partner.ref_code;
-    document.getElementById('p-commission-pct').textContent = partner.commission_pct + '%';
+    const code = partner.ref_code || partner.referral_code || '';
+    const pct  = partner.commission_pct ?? partner.commission_rate ?? 20;
+    const status = String(partner.status || 'pending');
+    document.getElementById('p-ref-link').textContent = code ? `https://embedease.in/?ref=${code}` : '—';
+    document.getElementById('p-ref-code').textContent = code || '—';
+    document.getElementById('p-commission-pct').textContent = pct + '%';
+    document.getElementById('p-how-pct').textContent = pct + '%';
 
     const statusDot  = document.getElementById('p-status-dot');
     const statusText = document.getElementById('p-status-text');
-    statusText.textContent = partner.status.toUpperCase();
-    if (partner.status === 'active') {
-      statusDot.style.background = 'var(--brand)';
-    } else if (partner.status === 'suspended') {
-      statusDot.style.background = 'var(--red, #cf222e)';
-    } else {
-      statusDot.style.background = 'var(--brand2, #E0A526)';
+    statusText.textContent = status === 'active' ? 'ACTIVE' : status === 'suspended' ? 'SUSPENDED' : 'PENDING REVIEW';
+    statusDot.style.background = status === 'active' ? 'var(--brand)' : status === 'suspended' ? 'var(--red, #cf222e)' : 'var(--brand2, #E0A526)';
+
+    const note = document.getElementById('p-pending-note');
+    if (status === 'active') note.style.display = 'none';
+    else {
+      note.style.display = 'block';
+      note.textContent = status === 'suspended'
+        ? 'Your partner account is suspended. Contact support to reactivate it.'
+        : 'Your application is under review. You can add your payout details now. Commissions are earned only after approval.';
     }
 
-    // Load referred clients count
-    const { data: clients, count: clientCount } = await sb
+    const pd = partner.payout_details || {};
+    const upiEl = document.getElementById('p-upi'), nmEl = document.getElementById('p-upi-name');
+    if (upiEl && document.activeElement !== upiEl) upiEl.value = pd.upi_id || '';
+    if (nmEl && document.activeElement !== nmEl) nmEl.value = pd.account_name || '';
+
+    const { count: clientCount } = await sb
       .from('partner_clients')
-      .select('id', { count: 'exact' })
+      .select('id', { count: 'exact', head: true })
       .eq('partner_id', partner.id);
+    document.getElementById('p-stat-clients').textContent = clientCount || 0;
 
-    document.getElementById('p-stat-clients').textContent = clientCount || (clients ? clients.length : 0);
+    const [{ data: commissions }, { data: payouts }] = await Promise.all([
+      sb.from('commissions').select('*').eq('partner_id', partner.id).order('created_at', { ascending: false }),
+      sb.from('partner_payouts').select('*').eq('partner_id', partner.id).order('paid_at', { ascending: false })
+    ]);
 
-    // Load commissions
-    const { data: commissions } = await sb
-      .from('commissions')
-      .select('*')
-      .eq('partner_id', partner.id)
-      .order('created_at', { ascending: false });
-
-    let pending = 0, paid = 0;
+    const cutoff = Date.now() - PARTNER_HOLD_DAYS * 864e5;
+    let payable = 0, holding = 0, paid = 0;
+    const amountOf = c => Number(c.commission_amount ?? c.amount ?? 0);
     const rows = (commissions || []).map(c => {
-      if (c.status === 'pending') pending += Number(c.commission_amount || 0);
-      if (c.status === 'paid') paid += Number(c.commission_amount || 0);
+      const created = new Date(c.created_at).getTime();
+      let label = c.status;
+      if (c.status === 'pending') {
+        if (created <= cutoff) { payable += amountOf(c); label = 'payable'; }
+        else { holding += amountOf(c); label = 'in hold'; }
+      } else if (c.status === 'paid') paid += amountOf(c);
       return `
         <tr>
-          <td>${c.client_user_id.substring(0, 8)}...</td>
-          <td>${c.period_start ? `${c.period_start} to ${c.period_end}` : new Date(c.created_at).toLocaleDateString('en-IN')}</td>
-          <td>₹${Number(c.subscription_amount || 0).toLocaleString()}</td>
-          <td style="font-weight:700;color:var(--brand)">₹${Number(c.commission_amount || 0).toLocaleString()}</td>
-          <td><span style="font-size:.74rem;padding:.2rem .5rem;border-radius:10px;background:var(--surface2);text-transform:capitalize">${c.status}</span></td>
-        </tr>
-      `;
+          <td>${esc(String(c.client_user_id || '').substring(0, 8))}…</td>
+          <td>${new Date(c.created_at).toLocaleDateString('en-IN')}</td>
+          <td>₹${Number(c.subscription_amount || 0).toLocaleString('en-IN')}</td>
+          <td style="font-weight:700;color:var(--brand)">₹${amountOf(c).toLocaleString('en-IN')}</td>
+          <td><span style="font-size:.74rem;padding:.2rem .5rem;border-radius:10px;background:var(--surface2);text-transform:capitalize">${esc(label)}</span></td>
+        </tr>`;
     });
 
-    document.getElementById('p-stat-pending').textContent = '₹' + pending.toLocaleString();
-    document.getElementById('p-stat-paid').textContent = '₹' + paid.toLocaleString();
+    document.getElementById('p-stat-payable').textContent = '₹' + payable.toLocaleString('en-IN');
+    document.getElementById('p-stat-pending').textContent = '₹' + holding.toLocaleString('en-IN');
+    document.getElementById('p-stat-paid').textContent    = '₹' + paid.toLocaleString('en-IN');
 
-    const tbody = document.getElementById('p-commissions-tbody');
-    if (rows.length > 0) tbody.innerHTML = rows.join('');
-    else tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:1.5rem">No commissions recorded yet. Share your referral link to get started!</td></tr>';
+    document.getElementById('p-commissions-tbody').innerHTML = rows.length
+      ? rows.join('')
+      : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:1.5rem">No commissions yet. Share your referral link to get started.</td></tr>';
+
+    document.getElementById('p-payouts-tbody').innerHTML = (payouts || []).length
+      ? payouts.map(x => `<tr><td>${new Date(x.paid_at).toLocaleDateString('en-IN')}</td><td style="font-weight:700;color:var(--brand)">₹${Number(x.amount).toLocaleString('en-IN')}</td><td>${esc((x.method || 'upi').toUpperCase())}</td><td>${esc(x.reference || '—')}</td></tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:1.2rem">No payouts yet</td></tr>';
   } catch(e) {
     console.warn('loadPartnersTab:', e);
+    showToast('Could not load partner dashboard', 'error');
   }
+}
+
+async function savePayoutDetails() {
+  const upi  = document.getElementById('p-upi').value.trim();
+  const name = document.getElementById('p-upi-name').value.trim();
+  const errEl = document.getElementById('p-payout-err');
+  const btn = document.getElementById('p-payout-btn');
+  errEl.style.display = 'none';
+  if (!/^[A-Za-z0-9._-]{2,}@[A-Za-z0-9]{2,}$/.test(upi)) {
+    errEl.textContent = 'Enter a valid UPI ID, e.g. name@okhdfcbank';
+    errEl.style.display = 'block';
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Saving...';
+  const { error } = await sb.rpc('set_partner_payout', { p_upi: upi, p_name: name });
+  btn.disabled = false; btn.textContent = 'Save payout details';
+  if (error) { errEl.textContent = error.message; errEl.style.display = 'block'; return; }
+  showToast('Payout details saved');
 }
 
 async function submitPartnerApplication() {
@@ -2936,6 +3023,11 @@ async function submitPartnerApplication() {
     });
 
     const data = await res.json();
+    if (res.status === 409 || data.status === 'already_applied') {
+      showToast('You have already applied. Showing your partner dashboard.');
+      await loadPartnersTab();
+      return;
+    }
     if (!res.ok) throw new Error(data.error || 'Failed to submit application');
 
     showToast('Application submitted! Pending review by our team.');
@@ -2994,6 +3086,18 @@ async function loadAdminTab() {
   await loadAdminUsers();
 }
 
+async function adminCall(body) {
+  const session = (await sb.auth.getSession())?.data?.session;
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-action`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session?.access_token || ''}` },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
 async function loadAdminPartners() {
   const listEl = document.getElementById('adm-partners-list');
   try {
@@ -3001,29 +3105,53 @@ async function loadAdminPartners() {
       .from('partners')
       .select('*')
       .order('created_at', { ascending: false });
+    if (error) throw error;
 
     if (!partners || partners.length === 0) {
       listEl.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:.85rem;padding:2rem">No partner applications yet.</div>';
       return;
     }
 
-    listEl.innerHTML = partners.map(p => `
+    let balances = {}, minPayout = 500;
+    try { const r = await adminCall({ action: 'partner_balances' }); balances = r.balances || {}; minPayout = r.min_payout || 500; }
+    catch(e) { console.warn('partner_balances', e.message); }
+
+    listEl.innerHTML = partners.map(p => {
+      const b = balances[p.id] || { payable: 0, holding: 0, paid: 0 };
+      const upi = p.payout_details?.upi_id;
+      const canPay = p.status === 'active' && upi && b.payable > 0;
+      return `
       <div style="padding:.75rem;border:1px solid var(--border);border-radius:10px;margin-bottom:.6rem;background:var(--surface2)">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem">
           <div>
-            <strong style="font-size:.9rem">${p.business_name}</strong>
-            <div style="font-size:.74rem;color:var(--muted)">Ref: <strong style="color:var(--brand)">${p.ref_code}</strong> &bull; Comm: ${p.commission_pct}% &bull; Phone: ${p.contact_phone || '—'}</div>
+            <strong style="font-size:.9rem">${esc(p.business_name || p.brand_name)}</strong>
+            <div style="font-size:.74rem;color:var(--muted)">Ref: <strong style="color:var(--brand)">${esc(p.ref_code || p.referral_code)}</strong> &bull; ${esc(p.commission_pct ?? p.commission_rate)}% &bull; Phone: ${esc(p.contact_phone || '—')}</div>
+            <div style="font-size:.74rem;color:var(--muted)">UPI: ${upi ? `<strong>${esc(upi)}</strong>${p.payout_details.account_name ? ' (' + esc(p.payout_details.account_name) + ')' : ''}` : 'not added'}</div>
+            <div style="font-size:.74rem;margin-top:.2rem">Payable <strong style="color:var(--brand)">₹${b.payable.toLocaleString('en-IN')}</strong> &bull; Hold ₹${b.holding.toLocaleString('en-IN')} &bull; Paid ₹${b.paid.toLocaleString('en-IN')}</div>
           </div>
-          <span style="font-size:.72rem;padding:.2rem .5rem;border-radius:10px;background:var(--surface);font-weight:600;text-transform:uppercase">${p.status}</span>
+          <span style="font-size:.72rem;padding:.2rem .5rem;border-radius:10px;background:var(--surface);font-weight:600;text-transform:uppercase">${esc(p.status)}</span>
         </div>
-        <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:.6rem">
+        <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:.6rem;flex-wrap:wrap">
+          ${canPay ? `<button class="tb-btn primary" style="padding:.25rem .6rem;font-size:.75rem" onclick="payPartner('${p.id}', ${b.payable}, ${minPayout})">Mark ₹${b.payable.toLocaleString('en-IN')} paid</button>` : ''}
           ${p.status !== 'active' ? `<button class="tb-btn primary" style="padding:.25rem .6rem;font-size:.75rem" onclick="updatePartnerStatus('${p.id}', 'active')">Approve</button>` : ''}
           ${p.status !== 'suspended' ? `<button class="tb-btn" style="padding:.25rem .6rem;font-size:.75rem" onclick="updatePartnerStatus('${p.id}', 'suspended')">Suspend</button>` : ''}
         </div>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
   } catch(e) {
-    listEl.innerHTML = '<div style="color:var(--red);font-size:.8rem">Failed to load partners: ' + e.message + '</div>';
+    listEl.innerHTML = '<div style="color:var(--red);font-size:.8rem">Failed to load partners: ' + esc(e.message) + '</div>';
+  }
+}
+
+async function payPartner(partnerId, amount, minPayout) {
+  const ref = prompt(`First send ₹${amount} to the partner's UPI ID from your bank app.\n\nThen enter the UPI transaction reference (UTR) to record it:`);
+  if (!ref) return;
+  try {
+    const r = await adminCall({ action: 'pay_partner', partner_id: partnerId, reference: ref.trim(), force: amount < minPayout && confirm(`Below the ₹${minPayout} minimum. Record anyway?`) });
+    showToast(`Recorded payout of ₹${r.amount}`);
+    await loadAdminPartners();
+  } catch(e) {
+    showToast(e.message, 'error');
   }
 }
 
