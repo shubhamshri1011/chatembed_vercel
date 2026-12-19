@@ -140,11 +140,11 @@ serve(async (req) => {
     ]);
 
     // 6. Email notification dispatch via Resend
-    // Requirement 3: "For widget leads belonging to customers: email the CUSTOMER (bot owner), not support@. Only EmbedEase's own site forms go to support@embedease.in."
+    // Requirement 3: "For widget leads belonging to customers: email the CUSTOMER (bot owner), not support@. Only EmbedEase's own site forms go to shubhamshri.1110@gmail.com."
     const resendApiKey = Deno.env.get('RESEND_API_KEY');
     if (resendApiKey) {
       try {
-        let recipientEmail = 'support@embedease.in';
+        let recipientEmail = 'shubhamshri.1110@gmail.com';
         let recipientLabel = 'EmbedEase Support';
 
         // Check if bot belongs to an EmbedEase customer

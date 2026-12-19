@@ -88,7 +88,7 @@ Verify RLS on inquiries table allows non INSERT.
 ## 7. Pre-Launch Checklist
 
 - [ ] All pages load without console errors
-- [ ] Contact form submits → email at support@embedease.in
+- [ ] Contact form submits → email at shubhamshri.1110@gmail.com
 - [ ] Widget lead form → email at bot owner's email
 - [ ] https://embedease.in/sitemap.xml loads valid XML
 - [ ] https://embedease.in/robots.txt loads correctly
