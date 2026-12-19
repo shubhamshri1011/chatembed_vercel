@@ -2139,7 +2139,8 @@ async function bmSaveBot() {
       if(attempt > 1) await new Promise(r => setTimeout(r, 300));
       const { data, error } = await sb.from('bots').insert(botData).select().single();
       if(error) {
-        const col = error.message?.match(/column ["']?([a-z_]+)["']? of/)?.[1]
+        const col = error.message?.match(/the ['"]([a-z_]+)['"] column of/i)?.[1]   // PostgREST: Could not find the 'x' column of 'bots'
+                 || error.message?.match(/column ["']?([a-z_]+)["']? of/)?.[1]
                  || error.message?.match(/["']([a-z_]+)["'] does not exist/)?.[1];
         if(col && col in botData) { delete botData[col]; lastError = error; continue; }
         throw error;
@@ -3072,7 +3073,7 @@ init();
         <div class="bm-sec-title">Turn on features ⚙️</div>
         <div class="bm-sec-sub">Which features do you want in your bot?</div>
         <div class="bm-toggle-row">
-          <span>Lead Capture (email maango visitors se)</span>
+          <span>Lead Capture (ask visitors for their email)</span>
           <label class="tgl"><input type="checkbox" id="bm-lead"><div class="tgl-track"></div><div class="tgl-thumb"></div></label>
         </div>
         <div class="bm-toggle-row">
