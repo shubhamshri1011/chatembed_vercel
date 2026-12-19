@@ -2200,15 +2200,19 @@ async function trainBot(botId, url, userId) {
   if(!botId||!url) return;
   showToast('Training bot...', 'info');
   try {
+    // Send the signed-in user's token so the server can confirm this is their bot
+    const { data: sess } = await sb.auth.getSession();
+    const token = sess?.session?.access_token || SUPABASE_KEY;
     const res = await fetch('https://rlzscyjegyorjpagguhc.supabase.co/functions/v1/train',{
       method:'POST',
-      headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},
-      body:JSON.stringify({bot_id:botId,url:url,user_id:userId})
+      headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+token},
+      body:JSON.stringify({bot_id:botId,website_url:url})
     });
     const d = await res.json().catch(()=>({}));
-    if(res.ok&&d.success){showToast('Bot trained! ✅');await loadBots();}
-    else if(res.status===401){showToast('Supabase: turn JWT verification off for this function','error');}
-    else{showToast('Training failed — add knowledge manually','error');}
+    if(res.ok&&d.success){showToast(d.message && d.message.indexOf('Could not')>-1 ? d.message : 'Bot trained! ✅', d.message && d.message.indexOf('Could not')>-1 ? 'info' : undefined);await loadBots();}
+    else if(res.status===401){showToast('Please sign in again to train your bot','error');}
+    else if(res.status===403){showToast('You can only train your own bots','error');}
+    else{showToast((d&&d.error)||'Training failed — add knowledge manually','error');}
   }catch(e){showToast('Train error: '+e.message,'error');}
 }
 
