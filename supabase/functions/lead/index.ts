@@ -148,7 +148,9 @@ serve(async (req) => {
         let recipientLabel = 'EmbedEase Support';
 
         // Check if bot belongs to an EmbedEase customer
-        if (bot_id !== 'embedease-production-bot' && bot.user_id) {
+        // EmbedEase's own site chatbot (placeholder id or the real dashboard bot id) -> support@
+        const OWN_SITE_BOT_IDS = ['embedease-production-bot', '983f6ada-d9cc-42c0-89d0-c4c6ded497e9'];
+        if (!OWN_SITE_BOT_IDS.includes(bot_id) && bot.user_id) {
           const { data: ownerData } = await supabase.auth.admin.getUserById(bot.user_id);
           if (ownerData?.user?.email) {
             recipientEmail = ownerData.user.email;
