@@ -1056,13 +1056,15 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 <div class="e-modal" id="embedModal" onclick="if(event.target===this)closeEmbed()">
   <div class="e-card">
     <div class="e-head"><div class="e-title">Your embed snippet</div><button class="e-close" onclick="closeEmbed()">×</button></div>
-    <p style="font-size:.83rem;color:var(--muted);margin-bottom:.85rem">Paste before &lt;/body&gt; on any website</p>
-    <div class="code-box">
-      <pre id="embedCode">&lt;script src="https://embedease.in/widget.js"
-  data-bot-id="YOUR_BOT_ID"
-  data-color="#0E6B4D"
-  data-name="Aria"&gt;
-&lt;/script&gt;</pre>
+    <div id="embedTabs" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.7rem">
+      <button class="tb-btn primary" data-tab="html"  onclick="showEmbedTab('html')">HTML / WordPress / Shopify</button>
+      <button class="tb-btn" data-tab="react" onclick="showEmbedTab('react')">React / Vite</button>
+      <button class="tb-btn" data-tab="next"  onclick="showEmbedTab('next')">Next.js</button>
+      <button class="tb-btn" data-tab="ai"    onclick="showEmbedTab('ai')">AI builder prompt</button>
+    </div>
+    <p id="embedHelp" style="font-size:.83rem;color:var(--muted);margin-bottom:.85rem"></p>
+    <div class="code-box" style="max-height:260px;overflow:auto">
+      <pre id="embedCode"></pre>
       <button class="copy-btn" onclick="copyEmbed(this)">Copy</button>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:.6rem">
@@ -1427,7 +1429,7 @@ function renderBots() {
       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
         <button class="icon-btn" title="Edit" onclick="openEditBot('${b.id}')">✏️</button>
         <button class="icon-btn" title="Re-train" onclick="trainBot('${b.id}','${b.website_url||''}','${currentUser?.id||''}')">🔄</button>
-        <button class="icon-btn" title="Embed code" onclick="openEmbed('${b.id}','${b.name}','${b.primary_color||'#0E6B4D'}')">{ }</button>
+        <button class="icon-btn" title="Embed code" onclick="openEmbedById('${b.id}')">{ }</button>
         <button class="icon-btn" title="Delete" style="color:#ef4444" onclick="deleteBot('${b.id}','${b.name}')">🗑</button>
       </div>
     </div>`).join('');
@@ -2000,10 +2002,39 @@ async function doLogout() {
 /* ═══════════════════════════════════════════════════════
    EMBED MODAL
 ═══════════════════════════════════════════════════════ */
-function openEmbed(botId='YOUR_BOT_ID', name='Aria', color='#0E6B4D') {
-  document.getElementById('embedCode').textContent =
-    `\x3cscript src="https://embedease.in/widget.js"\n  data-bot-id="${botId}"\n  data-color="${color}"\n  data-name="${name}">\n<\/script>`;
+const attrEsc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+let embedCtx = { id:'YOUR_BOT_ID', name:'Aria', color:'#0E6B4D', welcome:'' };
+
+function embedSnippets(c) {
+  const id = attrEsc(c.id), name = attrEsc(c.name), color = attrEsc(c.color), welcome = attrEsc(c.welcome);
+  const attrs = (ind) => [`data-bot-id="${id}"`, `data-color="${color}"`, `data-name="${name}"`].concat(welcome ? [`data-welcome="${welcome}"`] : []).join('\n' + ind);
+  const html = `<script src="https://embedease.in/widget.js"\n  ${attrs('  ')}>\n<\/script>`;
+  const react = `// EmbedEaseChat.jsx  (works in Vite, Create React App, Lovable, Bolt)\nimport { useEffect } from "react";\n\nexport default function EmbedEaseChat() {\n  useEffect(() => {\n    if (document.getElementById("embedease-widget")) return;\n    const s = document.createElement("script");\n    s.id = "embedease-widget";\n    s.src = "https://embedease.in/widget.js";\n    s.async = true;\n    s.setAttribute("data-bot-id", "${c.id}");\n    s.setAttribute("data-color", "${c.color}");\n    s.setAttribute("data-name", ${JSON.stringify(c.name)});\n    document.body.appendChild(s);\n  }, []);\n  return null;\n}\n\n// Then render <EmbedEaseChat /> once inside your App component.`;
+  const next = `// app/layout.tsx  (App Router)   or   pages/_app.tsx\nimport Script from "next/script";\n\n// ...inside <body> (App Router) or at the end of your _app component:\n<Script\n  id="embedease-widget"\n  src="https://embedease.in/widget.js"\n  strategy="lazyOnload"\n  data-bot-id="${id}"\n  data-color="${color}"\n  data-name="${name}"\n/>`;
+  const ai = `Add the EmbedEase chat widget to my website. Do not change anything else.\n\n- If this is a Vite / Create React App / Lovable / Bolt project: paste the script tag below into index.html, just before </body>.\n- If this is Next.js: add it to the root layout using next/script with strategy="lazyOnload" (keep the same data-* attributes).\n- If this is plain HTML: paste it before </body> on every page.\n\nScript tag:\n${html}\n\nAfter adding it, confirm the chat bubble shows in the bottom corner.`;
+  return { html, react, next, ai };
+}
+const EMBED_HELP = {
+  html:  'Paste just before </body> on every page. Works on HTML sites, WordPress, Shopify, Webflow, Wix.',
+  react: 'Create this component once and render it in your App. Alternative: paste the HTML snippet in public index.html before </body>.',
+  next:  'Add to your root layout so the chat shows on every page.',
+  ai:    'Built your site with Lovable, Bolt, v0, Cursor or ChatGPT? Paste this prompt into it.'
+};
+function showEmbedTab(tab) {
+  const sn = embedSnippets(embedCtx);
+  document.getElementById('embedCode').textContent = sn[tab];
+  document.getElementById('embedHelp').textContent = EMBED_HELP[tab];
+  document.querySelectorAll('#embedTabs button').forEach(b => b.classList.toggle('primary', b.dataset.tab === tab));
+}
+function openEmbed(botId='YOUR_BOT_ID', name='Aria', color='#0E6B4D', welcome='') {
+  embedCtx = { id: botId, name, color, welcome };
+  showEmbedTab('html');
   document.getElementById('embedModal').classList.add('open');
+}
+function openEmbedById(id) {
+  const b = userBots.find(x => x.id === id);
+  if (!b) return;
+  openEmbed(b.id, b.name || 'Assistant', b.primary_color || '#0E6B4D', b.welcome_msg || '');
 }
 function closeEmbed() { document.getElementById('embedModal').classList.remove('open'); }
 function copyEmbed(btn) {
@@ -2347,8 +2378,8 @@ async function bmSaveBot() {
       }
 
       newBotId = data.id;
-      const embedCode = '\x3cscript src="https://chatembedvercel.vercel.app/widget.js" data-bot-id="' + data.id + '" data-color="' + color + '" data-name="' + name + '" data-welcome="' + welcome + '"><\/script>';
-      document.getElementById('bmEmbedCode').textContent = embedCode;
+      embedCtx = { id: data.id, name, color, welcome };
+      document.getElementById('bmEmbedCode').textContent = embedSnippets(embedCtx).html;
       bmShowStep(4);
       showToast('Bot created! 🎉');
       lastError = null;
@@ -3403,10 +3434,11 @@ init();
         <div style="background:rgba(79,142,247,0.08);border:1px solid rgba(79,142,247,0.2);border-radius:10px;padding:.85rem 1rem;margin-top:1rem;font-size:.82rem;color:var(--muted);line-height:1.6">
           💡 <strong style="color:var(--text)">WordPress:</strong> Appearance → Theme Editor → footer.php<br>
           💡 <strong style="color:var(--text)">Shopify:</strong> Online Store → Themes → Edit Code → theme.liquid<br>
-          💡 <strong style="color:var(--text)">HTML site:</strong> Paste it just before the closing &lt;/body&gt; tag
+          💡 <strong style="color:var(--text)">HTML site:</strong> Paste it just before the closing &lt;/body&gt; tag<br>
+          💡 <strong style="color:var(--text)">React, Next.js, Lovable, Bolt, v0:</strong> <a href="#" style="color:var(--brand)" onclick="event.preventDefault();openEmbed(embedCtx.id,embedCtx.name,embedCtx.color,embedCtx.welcome);showEmbedTab('ai')">get the ready-made code or AI prompt</a>
         </div>
         <div class="bm-actions" style="margin-top:1rem">
-          <button class="bm-btn-next" onclick="closeBotModal();goPage('bots',null)">My Bots dekhao →</button>
+          <button class="bm-btn-next" onclick="closeBotModal();goPage('bots',null)">View My Bots →</button>
         </div>
       </div>
 
