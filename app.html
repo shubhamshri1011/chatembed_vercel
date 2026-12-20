@@ -1,10 +1,12 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="robots" content="noindex, nofollow">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EmbedEase — Dashboard</title>
-<link rel="stylesheet" href="/assets/theme.css">
+<script src="/assets/config.js"></script>
+  <link rel="stylesheet" href="/assets/theme.css">
 <!-- Supabase SDK -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- Chart.js -->
@@ -539,7 +541,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
       <button class="nav-item" onclick="goPage('analytics',this)">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,11 5,7 8,9 11,5 15,3"/></svg>Bot Analytics
       </button>      <div class="nav-sec">Growth</div>
-      <button class="nav-item" onclick="goPage('whatsapp',this)" id="nav-whatsapp">
+      <button class="nav-item" data-feature="whatsapp" onclick="goPage('whatsapp',this)" id="nav-whatsapp">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 2.5A6.5 6.5 0 1 0 8 14.5c.9 0 1.8-.18 2.6-.5l2.9.9-.9-2.9c.32-.8.5-1.7.5-2.5z"/><path d="M5.5 7h5M5.5 9.5h3"/></svg>WhatsApp
       </button>
       <button class="nav-item" onclick="goPage('partners',this)" id="nav-partners">
@@ -629,7 +631,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
               <option value="meta">Meta Ads (FB/IG)</option>
               <option value="google_ads">Google Ads</option>
               <option value="hotstar">Hotstar Ads</option>
-              <option value="whatsapp">WhatsApp</option>
+              <option value="whatsapp" data-feature="whatsapp">WhatsApp</option>
               <option value="website">Direct Website</option>
             </select>
           </div>
@@ -696,7 +698,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
               <option value="meta">Meta Ads</option>
               <option value="google_ads">Google Ads</option>
               <option value="hotstar">Hotstar Ads</option>
-              <option value="whatsapp">WhatsApp</option>
+              <option value="whatsapp" data-feature="whatsapp">WhatsApp</option>
             </select>
             <button class="tb-btn primary" onclick="openAdSpendModal()">+ Log Ad Spend</button>
           </div>
@@ -729,7 +731,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
             <div class="p-val" id="p-cac">₹0</div>
             <div class="p-sub"><span id="p-won-count">0 deals</span> closed</div>
           </div>
-          <div class="p-card">
+          <div class="p-card" data-feature="whatsapp">
             <div class="p-lbl">WhatsApp Campaign Cost</div>
             <div class="p-val" id="p-wa-spend">₹0</div>
             <div class="p-sub"><span id="p-wa-read">0%</span> read rate · <span id="p-wa-reply">0%</span> reply</div>
@@ -843,7 +845,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     </div>
 
       <!-- PAGE: WHATSAPP -->
-      <div class="page" id="page-whatsapp">
+      <div class="page" id="page-whatsapp" data-feature="whatsapp">
         <div id="wa-setup-banner" style="background:rgba(14,107,77,0.08);border:1px solid rgba(14,107,77,0.2);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem">
           <div>
             <div style="font-weight:600;font-size:.9rem">Connect WhatsApp Business API</div>
@@ -1027,7 +1029,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
               <div style="text-align:center;color:var(--muted);font-size:.85rem;padding:2rem">Loading...</div>
             </div>
           </div>
-          <div class="card">
+          <div class="card" data-feature="whatsapp">
             <div class="card-head"><div class="card-title">WhatsApp Rate Card (INR)</div>
               <div style="font-size:.75rem;color:var(--muted)">Effective Jan 2026</div>
             </div>
@@ -1483,7 +1485,7 @@ function renderLeads() {
     } else {
       colCards.innerHTML = filtered.map(l => {
         const channelClass = 'ch-' + (l.channel || 'website').replace(/[^a-z0-9]/gi, '');
-        const waLink = l.phone ? `https://wa.me/${l.phone.replace(/[^0-9]/g,'')}?text=${encodeURIComponent('Hello ' + (l.name||'') + ', reaching out from EmbedEase!')}` : null;
+        const waLink = (SHOW_WA && l.phone) ? `https://wa.me/${l.phone.replace(/[^0-9]/g,'')}?text=${encodeURIComponent('Hello ' + (l.name||'') + ', reaching out from EmbedEase!')}` : null;
         const callLink = l.phone ? `tel:${l.phone}` : null;
 
         return `
@@ -1514,7 +1516,7 @@ function renderLeads() {
     } else {
       tbody.innerHTML = leads.map(l => {
         const channelClass = 'ch-' + (l.channel || 'website').replace(/[^a-z0-9]/gi, '');
-        const waLink = l.phone ? `https://wa.me/${l.phone.replace(/[^0-9]/g,'')}` : null;
+        const waLink = (SHOW_WA && l.phone) ? `https://wa.me/${l.phone.replace(/[^0-9]/g,'')}` : null;
         const callLink = l.phone ? `tel:${l.phone}` : null;
 
         return `
@@ -1590,7 +1592,7 @@ function openLeadDetail(leadId) {
   const callBtn = document.getElementById('ld-call-btn');
   if (lead.phone) {
     waBtn.href = `https://wa.me/${lead.phone.replace(/[^0-9]/g,'')}?text=${encodeURIComponent('Hello ' + (lead.name||''))}`;
-    waBtn.style.display = 'flex';
+    waBtn.style.display = SHOW_WA ? 'flex' : 'none';
     callBtn.href = `tel:${lead.phone}`;
     callBtn.style.display = 'inline-block';
   } else {
@@ -1930,7 +1932,9 @@ function launchDash() {
 /* ═══════════════════════════════════════════════════════
    NAVIGATION
 ═══════════════════════════════════════════════════════ */
+const SHOW_WA = !!(window.EMBEDEASE_FLAGS && window.EMBEDEASE_FLAGS.SHOW_WHATSAPP);
 function goPage(id, btn) {
+  if (id === 'whatsapp' && !SHOW_WA) id = 'overview';
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -3344,7 +3348,7 @@ init();
             placeholder="mywebsite.com"
             style="margin-top:.2rem">
           <div style="font-size:.75rem;color:var(--muted);margin-top:.25rem">
-            💡 Your website's domain — e.g. <b>candlelora.com</b> or <b>myshop.vercel.app</b><br>
+            💡 Your website's domain — e.g. <b>candlelora.com</b> or <b>myshop.com</b><br>
             For multiple sites, separate them with commas: <b>site1.com, site2.com</b>
           </div>
         </div>
@@ -3484,7 +3488,7 @@ init();
 
       <div class="s-field">
         <label>Notes & Follow-up History</label>
-        <textarea id="ld-notes" placeholder="Notes from phone call or WhatsApp conversation..." style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.65rem;color:var(--text);font-family:inherit;min-height:70px"></textarea>
+        <textarea id="ld-notes" placeholder="Notes from a call or conversation..." style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.65rem;color:var(--text);font-family:inherit;min-height:70px"></textarea>
       </div>
 
       <!-- Attribution Evidence -->
@@ -3526,7 +3530,7 @@ init();
           <option value="meta">Meta Ads (Facebook / Instagram)</option>
           <option value="google_ads">Google Ads (Search / Display)</option>
           <option value="hotstar">Hotstar Ads</option>
-          <option value="whatsapp">WhatsApp Broadcasts</option>
+          <option value="whatsapp" data-feature="whatsapp">WhatsApp Broadcasts</option>
           <option value="other">Other Paid Channel</option>
         </select>
       </div>

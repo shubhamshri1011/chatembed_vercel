@@ -1,4 +1,4 @@
-﻿/**
+/**
  * EmbedEase Unified Design System â€” theme.js
  * Injects consistent public navigation, footer, trademark & founder notices,
  * and initializes Lucide icons.
@@ -13,61 +13,45 @@
     }
   }
 
+  // Signed-in visitors get a Dashboard button instead of Sign In / Start free.
+  function isSignedIn() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (/^sb-.*-auth-token$/.test(k) && localStorage.getItem(k)) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
   function getPublicNavHtml(activePage) {
     var isIndex = activePage === 'home' || activePage === 'index';
     var isPricing = activePage === 'pricing';
     var isGuide = activePage === 'guide';
-    var isBuilder = activePage === 'builder';
     var isContact = activePage === 'contact';
+    var featuresLink = isIndex ? '#features' : '/#features';
+    var signedIn = isSignedIn();
 
-    var homeLink = isIndex ? '#' : '/index.html';
-    var featuresLink = isIndex ? '#features' : '/index.html#features';
+    var links = function (cls) {
+      return '<a href="' + featuresLink + '" class="' + cls + '">Features</a>' +
+        '<a href="/pricing" class="' + cls + (isPricing ? ' active' : '') + '">Pricing</a>' +
+        '<a href="/guide" class="' + cls + (isGuide ? ' active' : '') + '">Guide</a>' +
+        '<a href="/contact" class="' + cls + (isContact ? ' active' : '') + '">Contact</a>';
+    };
+    var actions = signedIn
+      ? '<a href="/app" class="btn btn-primary btn-sm">Dashboard</a>'
+      : '<a href="/app" class="btn btn-ghost btn-sm" id="navSignInBtn">Sign in</a>' +
+        '<a href="/app" class="btn btn-primary btn-sm" id="navStartFreeBtn">Start free</a>';
 
-    return `
-      <nav class="public-nav-container">
-        <div class="nav-inner">
-          <a href="/index.html" class="nav-brand" aria-label="EmbedEase Home">
-            <img class="brand-logo-img" src="/assets/embedease-logo.webp" alt="EmbedEase" width="40" height="40">
-            <span class="badge badge-amber" style="font-size:0.65rem;padding:1px 6px;margin-left:4px;">PRO</span>
-          </a>
-
-          <div class="nav-links" id="navLinks">
-            <a href="${featuresLink}" class="nav-link">Features</a>
-            <a href="/widget-builder.html" class="nav-link ${isBuilder ? 'active' : ''}">Widget Builder</a>
-            <a href="/pricing.html" class="nav-link ${isPricing ? 'active' : ''}">Pricing</a>
-            <a href="/guide.html" class="nav-link ${isGuide ? 'active' : ''}">Integration Guide</a>
-            <a href="/contact.html" class="nav-link ${isContact ? 'active' : ''}">Contact</a>
-          </div>
-
-          <div class="nav-actions">
-            <a href="/app.html" class="btn btn-ghost btn-sm" id="navSignInBtn">Sign In</a>
-            <a href="/app.html" class="btn btn-primary btn-sm" id="navStartFreeBtn">
-              <span>Start Free</span>
-              <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
-            </a>
-            <button class="nav-toggle" id="navToggleBtn" aria-label="Toggle Navigation" type="button">
-              <i data-lucide="menu" style="width:20px;height:20px;"></i>
-            </button>
-          </div>
-        </div>
-
-        <div class="mobile-menu" id="mobileMenu">
-          <div class="mobile-menu-inner">
-            <a href="${featuresLink}" class="mobile-nav-link">Features</a>
-            <a href="/widget-builder.html" class="mobile-nav-link ${isBuilder ? 'active' : ''}">Widget Builder</a>
-            <a href="/pricing.html" class="mobile-nav-link ${isPricing ? 'active' : ''}">Pricing</a>
-            <a href="/guide.html" class="mobile-nav-link ${isGuide ? 'active' : ''}">Integration Guide</a>
-            <a href="/contact.html" class="mobile-nav-link ${isContact ? 'active' : ''}">Contact</a>
-            <a href="/privacy.html" class="mobile-nav-link">Privacy Policy</a>
-            <a href="/terms.html" class="mobile-nav-link">Terms of Service</a>
-            <div style="padding-top:12px;display:flex;flex-direction:column;gap:8px;">
-              <a href="/app.html" class="btn btn-secondary btn-full">Sign In</a>
-              <a href="/app.html" class="btn btn-primary btn-full">Start Free Trial</a>
-            </div>
-          </div>
-        </div>
-      </nav>
-    `;
+    return '<nav class="public-nav-container"><div class="nav-inner">' +
+      '<a href="/" class="nav-brand" aria-label="EmbedEase Home"><img class="brand-logo-img" src="/assets/embedease-logo.webp" alt="EmbedEase" width="40" height="40"></a>' +
+      '<div class="nav-links" id="navLinks">' + links('nav-link') + '</div>' +
+      '<div class="nav-actions">' + actions +
+      '<button class="nav-toggle" id="navToggleBtn" aria-label="Toggle navigation" aria-expanded="false" type="button"><i data-lucide="menu" style="width:22px;height:22px;"></i></button>' +
+      '</div></div>' +
+      '<div class="mobile-menu" id="mobileMenu"><div class="mobile-menu-inner">' + links('mobile-nav-link') +
+      '<a href="/app" class="mobile-nav-link">' + (signedIn ? 'Dashboard' : 'Sign in') + '</a></div></div>' +
+      '</nav>';
   }
 
   function getPublicFooterHtml() {
@@ -75,72 +59,36 @@
       <footer class="public-footer">
         <div class="footer-container">
           <div class="footer-grid">
-            <div class="footer-col" style="max-width:320px;">
+            <div class="footer-col" style="max-width:340px;">
               <div class="footer-brand">
                 <img class="brand-logo-img" src="/assets/embedease-logo.webp" alt="EmbedEase" width="40" height="40">
               </div>
-              <p class="footer-desc">
-                Enterprise-grade AI chat & voice widget infrastructure for modern websites. Zero iframe lag, 100% brand control, multi-platform integrations, and deep analytics.
-              </p>
-              <div style="margin-top:16px;display:flex;align-items:center;gap:8px;">
-                <span class="badge" style="background:#181D1A;color:#8F9994;border:1px solid rgba(255,255,255,0.1);font-size:0.75rem;">
-                  <i data-lucide="shield-check" style="width:12px;height:12px;display:inline-block;vertical-align:middle;margin-right:4px;color:var(--amber);"></i>
-                  DPDP Act 2023 Compliant
-                </span>
-              </div>
+              <p class="footer-desc">AI chatbot for your website. Answers visitor questions from your content and captures leads.</p>
             </div>
 
             <div class="footer-col">
               <h4 class="footer-heading">Product</h4>
               <ul class="footer-links">
-                <li><a href="/widget-builder.html" class="footer-link">Widget Customizer</a></li>
-                <li><a href="/pricing.html" class="footer-link">Pricing & Plans</a></li>
-                <li><a href="/guide.html" class="footer-link">Integration Guides</a></li>
-                <li><a href="/index.html#platforms" class="footer-link">Supported Platforms</a></li>
-                <li><a href="/app.html" class="footer-link">Console Dashboard</a></li>
+                <li><a href="/pricing" class="footer-link">Pricing</a></li>
+                <li><a href="/guide" class="footer-link">Installation guide</a></li>
+                <li><a href="/app" class="footer-link">Dashboard</a></li>
               </ul>
             </div>
 
             <div class="footer-col">
-              <h4 class="footer-heading">Integrations</h4>
+              <h4 class="footer-heading">Company</h4>
               <ul class="footer-links">
-                <li><a href="/guide.html?platform=voiceflow" class="footer-link">Voiceflow Widget</a></li>
-                <li><a href="/guide.html?platform=botpress" class="footer-link">Botpress Widget</a></li>
-                <li><a href="/guide.html?platform=flowise" class="footer-link">Flowise AI Widget</a></li>
-                <li><a href="/guide.html?platform=typebot" class="footer-link">Typebot Widget</a></li>
-                <li><a href="/guide.html?platform=bland" class="footer-link">Bland.ai & Retell AI</a></li>
+                <li><a href="/contact" class="footer-link">Contact</a></li>
+                <li><a href="/privacy" class="footer-link">Privacy</a></li>
+                <li><a href="/terms" class="footer-link">Terms</a></li>
+                <li><a href="/refund" class="footer-link">Refunds</a></li>
+                <li><a href="https://marketingbaba.online" class="footer-link" target="_blank" rel="noopener" title="MarketingBaba, AI product photos for Indian sellers">MarketingBaba</a></li>
               </ul>
             </div>
-
-            <div class="footer-col">
-              <h4 class="footer-heading">Company & Legal</h4>
-              <ul class="footer-links">
-                <li><a href="/contact.html" class="footer-link">Contact Support</a></li>
-                <li><a href="/privacy.html" class="footer-link">Privacy Policy</a></li>
-                <li><a href="/terms.html" class="footer-link">Terms of Service</a></li>
-                <li><a href="/refund.html" class="footer-link">Refund & Cancellation</a></li>
-                <li><a href="https://marketingbaba.online" class="footer-link" target="_blank" rel="noopener" title="MarketingBaba, AI product photos for Indian sellers">MarketingBaba &mdash; AI Product Photos</a></li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="footer-disclaimer">
-            <p><strong>Trademark & Platform Disclaimer:</strong> All product names, logos, brands, and registered trademarks (such as Voiceflow, Botpress, Flowise, Typebot, Dify, LangChain, Bland.ai, Retell AI, Vapi, OpenAI, Claude, DeepSeek, Supabase, and Razorpay) are the property of their respective owners. Their mention does not imply endorsement, affiliation, or sponsorship.</p>
           </div>
 
           <div class="footer-bottom">
-            <div class="footer-copy">
-              &copy; 2026 Roopya Technologies. EmbedEase is an engineering product of <strong>Roopya Technologies</strong>. Founder: <strong>Shubham Shrivastava</strong>.
-            </div>
-            <div class="footer-bottom-links">
-              <a href="/privacy.html" class="footer-link">Privacy</a>
-              <span style="opacity:0.4;">&bull;</span>
-              <a href="/terms.html" class="footer-link">Terms</a>
-              <span style="opacity:0.4;">&bull;</span>
-              <a href="/refund.html" class="footer-link">Refund Policy</a>
-              <span style="opacity:0.4;">&bull;</span>
-              <a href="/contact.html" class="footer-link">Contact</a>
-            </div>
+            <div class="footer-copy">&copy; 2026 Roopya Technologies. EmbedEase is a product of Roopya Technologies.</div>
           </div>
         </div>
       </footer>

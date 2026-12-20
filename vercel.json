@@ -23,7 +23,15 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://checkout.razorpay.com https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: blob: https://cdn.simpleicons.org https://via.placeholder.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://lumberjack-cx.razorpay.com; frame-src 'self' https://api.razorpay.com; child-src 'self' https://api.razorpay.com;"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://checkout.razorpay.com https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://lumberjack-cx.razorpay.com; frame-src 'self' https://api.razorpay.com; child-src 'self' https://api.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests;"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
         }
       ]
     },
@@ -42,20 +50,118 @@
     }
   ],
   "rewrites": [
-    { "source": "/dashboard", "destination": "/app.html" },
-    { "source": "/pricing", "destination": "/pricing.html" },
-    { "source": "/guide", "destination": "/guide.html" },
-    { "source": "/widget-builder", "destination": "/widget-builder.html" },
-    { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/terms", "destination": "/terms.html" },
-    { "source": "/refund", "destination": "/refund.html" },
-    { "source": "/contact", "destination": "/contact.html" },
-    { "source": "/ai-chatbot-for-website", "destination": "/ai-chatbot-for-website.html" },
-    { "source": "/whatsapp-marketing", "destination": "/whatsapp-marketing.html" },
-    { "source": "/lead-tracking", "destination": "/lead-tracking.html" },
-    { "source": "/google-ads-app-install", "destination": "/google-ads-app-install.html" },
-    { "source": "/meta-ads-management", "destination": "/meta-ads-management.html" },
-    { "source": "/partners", "destination": "/partners.html" },
-    { "source": "/blog", "destination": "/blog.html" }
+    {
+      "source": "/dashboard",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/pricing",
+      "destination": "/pricing.html"
+    },
+    {
+      "source": "/guide",
+      "destination": "/guide.html"
+    },
+    {
+      "source": "/widget-builder",
+      "destination": "/widget-builder.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/refund",
+      "destination": "/refund.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/ai-chatbot-for-website",
+      "destination": "/ai-chatbot-for-website.html"
+    },
+    {
+      "source": "/whatsapp-marketing",
+      "destination": "/whatsapp-marketing.html"
+    },
+    {
+      "source": "/partners",
+      "destination": "/partners.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.embedease.in"
+        }
+      ],
+      "destination": "https://embedease.in/:path",
+      "permanent": true
+    },
+    {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "destination": "https://embedease.in/:path",
+      "permanent": true
+    },
+    {
+      "source": "/google-ads-app-install",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/google-ads-app-install.html",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/meta-ads-management",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/meta-ads-management.html",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/lead-tracking",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/lead-tracking.html",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/blog",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/blog.html",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/blog/:rest*",
+      "destination": "/",
+      "permanent": false
+    }
   ]
 }

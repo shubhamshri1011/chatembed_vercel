@@ -4,9 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="canonical" href="https://embedease.in/contact">
+  <meta property="og:url" content="https://embedease.in/contact">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Contact & Support — EmbedEase">
+  <meta property="og:description" content="Get in touch with the EmbedEase engineering team. We assist with widget integration, custom enterprise deployments, and agency partnerships.">
+  <meta property="og:image" content="https://embedease.in/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
 <title>Contact & Support — EmbedEase</title>
   <meta name="description" content="Get in touch with the EmbedEase engineering team. We assist with widget integration, custom enterprise deployments, and agency partnerships.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+  <script src="/assets/config.js"></script>
   <link rel="stylesheet" href="/assets/theme.css">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js" defer></script>
   <script src="/assets/theme.js" defer></script>
@@ -59,7 +66,7 @@
             </div>
 
             <div>
-              <label for="cPhone" class="form-label">Phone / WhatsApp Number</label>
+              <label for="cPhone" class="form-label">Phone Number</label>
               <input type="tel" id="cPhone" class="form-input" placeholder="+91 98765 43210">
             </div>
 
@@ -72,8 +79,8 @@
                 <option value="typebot">Typebot</option>
                 <option value="bland">Bland.ai / Retell AI</option>
                 <option value="custom_ai">Custom AI Chatbot</option>
-                <option value="whatsapp_marketing">WhatsApp Marketing / API</option>
-                <option value="lead_attribution">Lead Attribution & Performance Ads</option>
+                <option value="whatsapp_marketing" data-feature="whatsapp">WhatsApp Marketing / API</option>
+                <option value="lead_attribution">Lead capture &amp; CRM</option>
                 <option value="other">Other Inquiry</option>
               </select>
             </div>
@@ -113,7 +120,7 @@
             </div>
           </div>
 
-          <div class="card" style="padding:28px;">
+          <div class="card" data-feature="whatsapp" style="padding:28px;">
             <div style="display:flex;align-items:flex-start;gap:16px;">
               <div style="width:42px;height:42px;border-radius:var(--radius-md);background:var(--amber-soft);color:var(--amber);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                 <i data-lucide="message-square" style="width:20px;height:20px;"></i>

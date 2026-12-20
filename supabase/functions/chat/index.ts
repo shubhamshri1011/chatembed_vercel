@@ -208,9 +208,27 @@ async function captureLeadFromMessage(
   }
 }
 
+// Per-IP rate limit (in-memory, per function instance: a basic shield against bursts and bots).
+const rateBuckets = new Map<string, number[]>();
+function rateLimited(req: Request, key: string, max: number, windowMs: number): boolean {
+  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('cf-connecting-ip') || '';
+  if (!ip) return false;
+  const k = key + ':' + ip, now = Date.now();
+  const recent = (rateBuckets.get(k) || []).filter((t) => now - t < windowMs);
+  if (recent.length >= max) { rateBuckets.set(k, recent); return true; }
+  recent.push(now); rateBuckets.set(k, recent);
+  if (rateBuckets.size > 5000) rateBuckets.clear();
+  return false;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
+  }
+  if (req.method !== 'POST') return new Response('Method Not Allowed', { status: 405, headers: corsHeaders });
+  // 40 requests per IP per minute (chat + telemetry)
+  if (rateLimited(req, 'chat', 40, 60_000)) {
+    return new Response(JSON.stringify({ error: 'Too many requests. Please slow down.' }), { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   }
 
   try {
