@@ -197,6 +197,17 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 .hot{background:rgba(248,113,113,0.12);color:var(--danger)}
 .warm{background:rgba(251,191,36,0.12);color:var(--warn)}
 .cold{background:rgba(255,255,255,0.06);color:var(--muted)}
+.prod-row{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end}
+.prod-field{display:flex;flex-direction:column;gap:.3rem;min-width:220px;flex:1}
+.prod-field label{font-size:.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.prod-hint{font-size:.8rem;color:var(--muted);margin-top:.75rem;line-height:1.55}
+.prod-note{font-size:.78rem;color:var(--muted);font-weight:400;font-family:'DM Sans',sans-serif}
+.prod-actions{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;margin:.9rem 0 .2rem}
+.prod-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding:1rem 1.1rem;border-bottom:1px solid var(--border)}
+.prod-sum{font-size:.88rem;margin:.9rem 0 .4rem}
+.prod-warn{font-size:.78rem;color:var(--muted);line-height:1.6}
+.prod-err{color:#b91c1c;font-size:.85rem;margin-top:.9rem}
+.prod-img{width:36px;height:36px;border-radius:6px;object-fit:cover;background:var(--surface2);border:1px solid var(--border);display:block}
 .empty-state{text-align:center;padding:3rem 1rem;color:var(--muted)}
 .empty-state .e-icon{font-size:2rem;margin-bottom:.75rem}
 .empty-state .e-title{font-size:.95rem;font-weight:500;color:var(--text);margin-bottom:.35rem}
@@ -532,6 +543,9 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
       <button class="nav-item" onclick="goPage('bots',this)">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="12" height="9" rx="2"/><path d="M5 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><circle cx="5.5" cy="8.5" r="1"/><circle cx="10.5" cy="8.5" r="1"/><path d="M6.5 11h3"/></svg>My Bots
       </button>
+      <button class="nav-item" onclick="goPage('products',this)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5l6-3 6 3v6l-6 3-6-3z"/><path d="M2 5l6 3 6-3M8 8v6"/></svg>Products
+      </button>
       <button class="nav-item" onclick="goPage('leads',this)">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="5" r="3"/><path d="M1 13c0-2.8 2.2-5 5-5"/><circle cx="12" cy="11" r="3"/><path d="M12 9v2l1 1"/></svg>Leads & CRM
       </button>
@@ -618,6 +632,60 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
         </div>
         <div class="bot-card" style="border-style:dashed;justify-content:center;opacity:.5;cursor:pointer" onclick="openBotModal()">
           <div style="font-size:.88rem;color:var(--muted)">+ Create new bot</div>
+        </div>
+      </div>
+
+      <!-- PRODUCTS & BUSINESS TYPE -->
+      <div class="page" id="page-products">
+        <div class="card" style="padding:1.1rem">
+          <div class="prod-row">
+            <div class="prod-field">
+              <label for="prodBotSel">Bot</label>
+              <select id="prodBotSel" class="perf-select" onchange="prodOnBotChange()"></select>
+            </div>
+            <div class="prod-field">
+              <label for="prodBizType">Business type</label>
+              <select id="prodBizType" class="perf-select" onchange="prodSaveBizType()">
+                <option value="general">General / other</option>
+                <option value="ecommerce">Online store (sells products)</option>
+                <option value="services">Services business</option>
+                <option value="education">Education / courses</option>
+              </select>
+            </div>
+          </div>
+          <div class="prod-hint" id="prodTypeHint"></div>
+        </div>
+
+        <div id="prodStoreWrap" style="display:none;flex-direction:column;gap:1.25rem">
+          <div class="card" style="padding:1.1rem">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;margin-bottom:.35rem">Import products</div>
+            <div class="prod-hint" style="margin-top:0">
+              Upload a CSV or Excel file (.csv, .xlsx, .xls), up to 5,000 rows. Use a header row with these columns:
+              <b>name</b> (required), sku, description, category, brand, price, mrp, image_url, product_url, size, color, stock.
+              Several rows with the same SKU become variants (one row per size or colour). Uploading a SKU again updates that product.
+            </div>
+            <div class="prod-actions">
+              <input type="file" id="prodFile" accept=".csv,.xlsx,.xls" onchange="prodHandleFile(this)">
+              <button class="tb-btn" type="button" onclick="prodDownloadSample()">Download sample CSV</button>
+            </div>
+            <div id="prodPreview"></div>
+          </div>
+
+          <div class="card">
+            <div class="prod-head">
+              <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem">Catalog <span id="prodCount" class="prod-note"></span></div>
+              <div class="prod-actions" style="margin:0">
+                <input type="text" id="prodSearch" class="f-input" placeholder="Search by name…" style="width:220px;padding:.45rem .8rem" oninput="prodSearchDebounced()">
+                <button class="tb-btn" type="button" style="color:#b91c1c" onclick="prodDeleteAll()">Delete all products</button>
+              </div>
+            </div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th></th><th>Product</th><th>Price</th><th>Stock</th><th>Colours</th><th>Sizes</th></tr></thead>
+                <tbody id="prodBody"><tr><td colspan="6"><div class="empty-state" style="padding:2rem"><div class="e-icon">📦</div><div class="e-title">No products yet</div><div class="e-sub">Upload a CSV or Excel file above</div></div></td></tr></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1126,6 +1194,7 @@ let perfChartInited= false;
 const PAGE_TITLES  = {
   overview: 'Overview',
   bots: 'My Bots',
+  products: 'Products & Business Type',
   leads: 'Leads & CRM Pipeline',
   performance: 'Performance & ROI Hub',
   analytics: 'Bot Analytics',
@@ -1946,6 +2015,7 @@ function goPage(id, btn) {
     else if(id==='analytics') setTimeout(() => renderAnalyticsPage(lastAnalytics), 80);
   }
   if(id==='performance') { renderPerformance(); }
+  if(id==='products') { loadProductsTab(); }
   if(id==='partners') { loadPartnersTab(); }
   if(id==='admin') { loadAdminTab(); }
   if(window.innerWidth<=900) closeSidebar();
@@ -2243,6 +2313,7 @@ function openBotModal() {
   document.getElementById('bm-name').value    = '';
   document.getElementById('bm-emoji').value   = '💬';
   document.getElementById('bm-url').value     = '';
+  document.getElementById('bm-btype').value   = 'general';
   document.getElementById('bm-welcome').value = 'Hi! How can I help you today?';
   document.getElementById('bm-color').value   = '#0E6B4D';
   document.getElementById('bm-prompt').value  = 'You are a helpful assistant. Answer questions concisely and in a friendly tone.';
@@ -2348,6 +2419,7 @@ async function bmSaveBot() {
   const brand   = document.getElementById('bm-branding').checked;
   const auto    = document.getElementById('bm-autoopen').checked;
   const domains = (document.getElementById('bm-domains')?.value || '').trim();
+  const btype   = document.getElementById('bm-btype')?.value || 'general';
 
   document.getElementById('bmSaveBtn').disabled = true;
   document.getElementById('bmSaveTxt').style.display = 'none';
@@ -2365,7 +2437,7 @@ async function bmSaveBot() {
   };
   if(domains) botData.allowed_domains = domains;
   /* Try optional cols — auto-remove if column missing */
-  const optCols = { emoji, bubble_color: color, lead_capture: lead, show_branding: brand, auto_open: auto };
+  const optCols = { emoji, bubble_color: color, lead_capture: lead, show_branding: brand, auto_open: auto, business_type: btype };
   Object.assign(botData, optCols);
 
   let lastError = null;
@@ -2386,6 +2458,7 @@ async function bmSaveBot() {
       document.getElementById('bmEmbedCode').textContent = embedSnippets(embedCtx).html;
       bmShowStep(4);
       showToast('Bot created! 🎉');
+      if(btype === 'ecommerce') setTimeout(() => showToast('Next: add your products on the Products page.', 'info'), 1800);
       lastError = null;
       await loadBots();
       if(url) trainBot(data.id, url, currentUser.id).catch(()=>{});
@@ -3300,6 +3373,391 @@ function filterAdminUsers() {
 }
 
 
+/* ═══════════════════════════════════════════════════════
+   PRODUCTS / CATALOG (online stores): CSV + Excel import
+═══════════════════════════════════════════════════════ */
+const PROD_MAX_ROWS = 5000;
+const PROD_BATCH    = 200;
+const BIZ_HINTS = {
+  ecommerce: 'Visitors can ask for products in plain language and the chatbot shows matching product cards from your catalog.',
+  services:  'The chatbot answers about your services, pricing and policies from your business info, and asks interested visitors for their contact details.',
+  education: 'The chatbot answers about courses, fees, duration and admissions from your business info, and captures enquiries as leads.',
+  general:   'The chatbot answers from your business info and captures leads.'
+};
+const PROD_COLS = {
+  name:        ['name','productname','title','producttitle','product','itemname','item'],
+  sku:         ['sku','productid','itemcode','code','styleid','styleno','handle','id'],
+  description: ['description','desc','details','productdescription','bodyhtml','body'],
+  category:    ['category','categories','producttype','collection','type'],
+  brand:       ['brand','vendor','manufacturer'],
+  price:       ['price','sellingprice','saleprice','offerprice','discountedprice','rate'],
+  mrp:         ['mrp','compareatprice','originalprice','listprice','regularprice'],
+  currency:    ['currency'],
+  image:       ['imageurl','image','imagelink','images','imagesrc','mainimage','photo','picture','img'],
+  url:         ['producturl','url','link','productlink','pageurl'],
+  size:        ['size','sizes','availablesizes'],
+  color:       ['color','colour','colors','colours'],
+  stock:       ['stock','quantity','qty','inventory','inventoryquantity','stockquantity','available']
+};
+let prodParsed = null;
+let prodSearchTimer = null;
+let prodSheetJSPromise = null;
+
+function prodBot() {
+  const id = document.getElementById('prodBotSel')?.value;
+  return userBots.find(b => b.id === id) || null;
+}
+
+async function loadProductsTab() {
+  const sel = document.getElementById('prodBotSel');
+  if(!sel) return;
+  const prev = sel.value;
+  const typeSel = document.getElementById('prodBizType');
+  if(!userBots.length) {
+    sel.innerHTML = '';
+    typeSel.disabled = true;
+    document.getElementById('prodTypeHint').textContent = 'Create a bot first (My Bots → + New Bot).';
+    document.getElementById('prodStoreWrap').style.display = 'none';
+    return;
+  }
+  typeSel.disabled = false;
+  sel.innerHTML = userBots.map(b => '<option value="'+escapeHtml(b.id)+'">'+escapeHtml(b.name)+'</option>').join('');
+  if(prev && userBots.some(b => b.id === prev)) sel.value = prev;
+  prodOnBotChange();
+}
+
+function prodOnBotChange() {
+  const bot = prodBot();
+  if(!bot) return;
+  const type = bot.business_type || 'general';
+  document.getElementById('prodBizType').value = type;
+  document.getElementById('prodTypeHint').textContent = BIZ_HINTS[type] || '';
+  const isStore = type === 'ecommerce';
+  document.getElementById('prodStoreWrap').style.display = isStore ? 'flex' : 'none';
+  prodClearPreview();
+  if(isStore) prodLoadList();
+}
+
+async function prodSaveBizType() {
+  const bot = prodBot();
+  if(!bot) return;
+  const val = document.getElementById('prodBizType').value;
+  if(val === (bot.business_type || 'general')) return;
+  await updateBot(bot.id, { business_type: val });
+  await loadProductsTab();
+}
+
+function prodSearchDebounced() {
+  clearTimeout(prodSearchTimer);
+  prodSearchTimer = setTimeout(prodLoadList, 300);
+}
+
+function prodMoney(p) {
+  if(p.price === null || p.price === undefined) return '—';
+  const cur = p.currency || 'INR';
+  return (cur === 'INR' ? '₹' : cur + ' ') + Number(p.price).toLocaleString('en-IN');
+}
+
+async function prodLoadList() {
+  const bot = prodBot();
+  if(!bot) return;
+  const q = (document.getElementById('prodSearch')?.value || '').trim().replace(/[%_,()*\\]/g, ' ').trim();
+  const body = document.getElementById('prodBody');
+  const cnt  = document.getElementById('prodCount');
+  let query = sb.from('products')
+    .select('sku,name,price,currency,stock,colors,sizes,image_url', { count: 'exact' })
+    .eq('bot_id', bot.id).order('created_at', { ascending: false }).limit(50);
+  if(q) query = query.ilike('name', '%' + q + '%');
+  const { data, error, count } = await query;
+  if(bot.id !== document.getElementById('prodBotSel')?.value) return;
+  if(error) {
+    const missing = /products/.test(error.message) && /schema cache|does not exist/.test(error.message);
+    body.innerHTML = '<tr><td colspan="6" class="prod-err" style="padding:1rem">' +
+      escapeHtml(missing ? 'The products table is missing. Run the products SQL in Supabase first.' : error.message) + '</td></tr>';
+    cnt.textContent = '';
+    return;
+  }
+  const total = count || 0;
+  cnt.textContent = '· ' + total + (total === 1 ? ' product' : ' products') + (q ? ' match' : '') + (total > 50 ? ' (showing 50)' : '');
+  if(!data || !data.length) {
+    body.innerHTML = '<tr><td colspan="6"><div class="empty-state" style="padding:2rem"><div class="e-icon">📦</div><div class="e-title">' +
+      (q ? 'No products match' : 'No products yet') + '</div><div class="e-sub">' +
+      (q ? 'Try a different search' : 'Upload a CSV or Excel file above') + '</div></div></td></tr>';
+    return;
+  }
+  body.innerHTML = data.map(p => {
+    const img = /^https?:\/\//i.test(p.image_url || '')
+      ? '<img class="prod-img" loading="lazy" referrerpolicy="no-referrer" alt="" src="' + escapeHtml(p.image_url) + '">'
+      : '<div class="prod-img"></div>';
+    const sku = (p.sku && p.sku.indexOf('auto:') !== 0) ? p.sku : '';
+    const stock = (p.stock === null || p.stock === undefined) ? '—' : (p.stock <= 0 ? 'Out of stock' : String(p.stock));
+    return '<tr><td style="width:52px">' + img + '</td>' +
+      '<td><div style="font-weight:500">' + escapeHtml(p.name) + '</div><div class="prod-note">' + escapeHtml(sku) + '</div></td>' +
+      '<td>' + escapeHtml(prodMoney(p)) + '</td>' +
+      '<td>' + escapeHtml(stock) + '</td>' +
+      '<td>' + escapeHtml((p.colors || []).join(', ') || '—') + '</td>' +
+      '<td>' + escapeHtml((p.sizes || []).join(', ') || '—') + '</td></tr>';
+  }).join('');
+}
+
+/* ── file reading ── */
+function prodLoadSheetJS() {
+  if(window.XLSX) return Promise.resolve();
+  if(!prodSheetJSPromise) {
+    prodSheetJSPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      s.onload = () => resolve();
+      s.onerror = () => { prodSheetJSPromise = null; reject(new Error('Could not load the Excel reader. Please save the file as CSV and try again.')); };
+      document.head.appendChild(s);
+    });
+  }
+  return prodSheetJSPromise;
+}
+
+function prodParseCSV(text) {
+  text = String(text || '').replace(/^\uFEFF/, '');
+  const firstLine = text.split(/\r?\n/, 1)[0] || '';
+  let delim = ',', best = -1;
+  [',', ';', '\t'].forEach(d => { const n = firstLine.split(d).length - 1; if(n > best) { best = n; delim = d; } });
+  const rows = [];
+  let row = [], field = '', inQ = false;
+  for(let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if(inQ) {
+      if(c === '"') { if(text[i+1] === '"') { field += '"'; i++; } else inQ = false; }
+      else field += c;
+    } else if(c === '"') { inQ = true; }
+    else if(c === delim) { row.push(field); field = ''; }
+    else if(c === '\n' || c === '\r') {
+      if(c === '\r' && text[i+1] === '\n') i++;
+      row.push(field); field = ''; rows.push(row); row = [];
+      if(rows.length > PROD_MAX_ROWS + 2) break;
+    } else field += c;
+  }
+  if(field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(v => String(v).trim() !== ''));
+}
+
+async function prodHandleFile(input) {
+  const file = input.files && input.files[0];
+  if(!file) return;
+  const bot = prodBot();
+  if(!bot) { showToast('Select a bot first', 'error'); return; }
+  if(file.size > 15 * 1024 * 1024) { prodPreviewError('This file is too large (max 15 MB).'); return; }
+  document.getElementById('prodPreview').innerHTML = '<div class="prod-hint">Reading file…</div>';
+  try {
+    let rows;
+    const name = file.name.toLowerCase();
+    if(/\.(xlsx|xls)$/.test(name)) {
+      await prodLoadSheetJS();
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, blankrows: false });
+    } else if(/\.(csv|tsv|txt)$/.test(name)) {
+      rows = prodParseCSV(await file.text());
+    } else {
+      prodPreviewError('Please upload a .csv, .xlsx or .xls file.');
+      return;
+    }
+    prodParsed = prodBuildProducts(rows, bot.id);
+    prodRenderPreview();
+  } catch(e) {
+    prodParsed = null;
+    prodPreviewError('Could not read this file: ' + ((e && e.message) || e));
+  }
+}
+
+/* ── turning rows into products ── */
+function prodNum(s) {
+  if(s === '' || s === null || s === undefined) return null;
+  const m = String(s).replace(/[,\s]/g, '').match(/\d+(\.\d+)?/);
+  if(!m) return null;
+  const n = parseFloat(m[0]);
+  return (isFinite(n) && n < 1e9) ? Math.round(n * 100) / 100 : null;
+}
+function prodStock(s) {
+  s = String(s || '').trim().toLowerCase();
+  if(!s) return null;
+  if(/^(out of stock|sold ?out|no|false|n)$/.test(s)) return 0;
+  if(/^(in stock|yes|true|y|available)$/.test(s)) return null;
+  const n = parseInt(s.replace(/,/g, ''), 10);
+  return isFinite(n) ? Math.max(0, n) : null;
+}
+function prodList(s, mode) {
+  const out = [];
+  String(s || '').split(/[,;|\/]+/).forEach(v => {
+    v = v.trim().slice(0, 40);
+    if(!v) return;
+    v = mode === 'upper' ? v.toUpperCase() : v.toLowerCase();
+    if(out.indexOf(v) === -1) out.push(v);
+  });
+  return out.slice(0, 30);
+}
+function prodUrl(s) {
+  const m = String(s || '').match(/https?:\/\/[^\s,|;"']+/i);
+  return m ? m[0].slice(0, 2000) : null;
+}
+function prodSlug(s) {
+  return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+}
+
+function prodBuildProducts(rows, botId) {
+  if(!rows || rows.length < 2) return { error: 'The file has no product rows.' };
+  if(rows.length - 1 > PROD_MAX_ROWS) return { error: 'Too many rows (' + (rows.length - 1) + '). The limit is ' + PROD_MAX_ROWS + ' rows per file.' };
+  const head = rows[0].map(h => String(h === null || h === undefined ? '' : h).toLowerCase().replace(/[^a-z0-9]/g, ''));
+  const col = {};
+  Object.keys(PROD_COLS).forEach(f => {
+    for(const a of PROD_COLS[f]) { const i = head.indexOf(a); if(i > -1) { col[f] = i; break; } }
+  });
+  if(col.name === undefined) return { error: 'Could not find a "name" column. Add a header row with a column called name (or title / product name).' };
+  const get = (r, f) => col[f] === undefined ? '' : String(r[col[f]] === null || r[col[f]] === undefined ? '' : r[col[f]]).trim();
+
+  const map = new Map();
+  const skipped = [];
+  let merged = 0;
+  for(let i = 1; i < rows.length; i++) {
+    const r = rows[i], line = i + 1;
+    const name = get(r, 'name').slice(0, 200);
+    if(!name) { skipped.push('Row ' + line + ': missing name'); continue; }
+    let price = prodNum(get(r, 'price'));
+    let mrp = prodNum(get(r, 'mrp'));
+    if(price === null && mrp !== null) { price = mrp; mrp = null; }
+    if(mrp !== null && price !== null && mrp <= price) mrp = null;
+    const sizes = prodList(get(r, 'size'), 'upper');
+    const colors = prodList(get(r, 'color'), 'lower');
+    const stock = prodStock(get(r, 'stock'));
+    const sku = get(r, 'sku').slice(0, 100) || ('auto:' + prodSlug(name));
+    const key = sku.toLowerCase();
+    let p = map.get(key);
+    if(!p) {
+      p = {
+        bot_id: botId, sku, name,
+        description: get(r, 'description').slice(0, 2000) || null,
+        category: get(r, 'category').slice(0, 100) || null,
+        brand: get(r, 'brand').slice(0, 100) || null,
+        price, compare_at_price: mrp,
+        currency: get(r, 'currency').toUpperCase().slice(0, 3) || 'INR',
+        image_url: prodUrl(get(r, 'image')), product_url: prodUrl(get(r, 'url')),
+        sizes: [], colors: [], variants: [], stock: null, is_active: true,
+        _vmap: new Map(), _base: stock
+      };
+      map.set(key, p);
+    } else {
+      merged++;
+      if(!p.description) p.description = get(r, 'description').slice(0, 2000) || null;
+      if(!p.category) p.category = get(r, 'category').slice(0, 100) || null;
+      if(!p.brand) p.brand = get(r, 'brand').slice(0, 100) || null;
+      if(!p.image_url) p.image_url = prodUrl(get(r, 'image'));
+      if(!p.product_url) p.product_url = prodUrl(get(r, 'url'));
+      if(p.price === null) p.price = price;
+      else if(price !== null && price < p.price) p.price = price;
+      if(p.compare_at_price === null) p.compare_at_price = mrp;
+    }
+    sizes.forEach(v => { if(p.sizes.indexOf(v) === -1 && p.sizes.length < 30) p.sizes.push(v); });
+    colors.forEach(v => { if(p.colors.indexOf(v) === -1 && p.colors.length < 30) p.colors.push(v); });
+    if(sizes.length <= 1 && colors.length <= 1 && (sizes.length || colors.length)) {
+      p._vmap.set((sizes[0] || '') + '|' + (colors[0] || ''), { size: sizes[0] || null, color: colors[0] || null, price, stock });
+    }
+  }
+
+  let noPrice = 0, noImage = 0;
+  const products = [];
+  map.forEach(p => {
+    p.variants = Array.from(p._vmap.values()).slice(0, 200);
+    const vs = p.variants.filter(v => v.stock !== null);
+    p.stock = vs.length ? vs.reduce((a, v) => a + v.stock, 0) : p._base;
+    delete p._vmap; delete p._base;
+    if(p.price === null) noPrice++;
+    if(!p.image_url) noImage++;
+    products.push(p);
+  });
+  return { products, skipped, stats: { rows: rows.length - 1, merged, noPrice, noImage } };
+}
+
+/* ── preview + import ── */
+function prodPreviewError(msg) {
+  document.getElementById('prodPreview').innerHTML = '<div class="prod-err">' + escapeHtml(msg) + '</div>';
+}
+function prodClearPreview() {
+  prodParsed = null;
+  const pv = document.getElementById('prodPreview'); if(pv) pv.innerHTML = '';
+  const f = document.getElementById('prodFile'); if(f) f.value = '';
+}
+function prodRenderPreview() {
+  const d = prodParsed;
+  if(!d || d.error) { prodPreviewError((d && d.error) || 'Nothing to import.'); return; }
+  const n = d.products.length;
+  let h = '<div class="prod-sum"><b>' + n + '</b> product' + (n === 1 ? '' : 's') + ' ready to import from ' + d.stats.rows + ' rows.</div>';
+  const notes = [];
+  if(d.stats.merged) notes.push(d.stats.merged + ' row(s) shared a SKU and were merged into variants.');
+  if(d.stats.noPrice) notes.push(d.stats.noPrice + ' product(s) have no price. The chatbot will not quote a price for them.');
+  if(d.stats.noImage) notes.push(d.stats.noImage + ' product(s) have no valid image URL (must start with http:// or https://).');
+  if(d.skipped.length) notes.push(d.skipped.length + ' row(s) skipped: ' + d.skipped.slice(0, 5).join('; ') + (d.skipped.length > 5 ? '…' : ''));
+  if(notes.length) h += '<div class="prod-warn">' + notes.map(escapeHtml).join('<br>') + '</div>';
+  if(n) {
+    h += '<div class="tbl-wrap" style="margin-top:.7rem"><table class="tbl"><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Colours</th><th>Sizes</th></tr></thead><tbody>' +
+      d.products.slice(0, 5).map(p =>
+        '<tr><td>' + escapeHtml(p.name) + '</td><td>' + escapeHtml(prodMoney(p)) + '</td><td>' +
+        escapeHtml(p.stock === null ? '—' : String(p.stock)) + '</td><td>' + escapeHtml(p.colors.join(', ') || '—') +
+        '</td><td>' + escapeHtml(p.sizes.join(', ') || '—') + '</td></tr>').join('') +
+      '</tbody></table></div>' +
+      (n > 5 ? '<div class="prod-note" style="margin-top:.4rem">Showing the first 5 of ' + n + '.</div>' : '') +
+      '<div class="prod-actions"><button class="tb-btn primary" type="button" id="prodImportBtn" onclick="prodImport()">Import ' + n + ' product' + (n === 1 ? '' : 's') +
+      '</button><button class="tb-btn" type="button" onclick="prodClearPreview()">Cancel</button></div>';
+  }
+  document.getElementById('prodPreview').innerHTML = h;
+}
+
+async function prodImport() {
+  const bot = prodBot();
+  if(!bot || !prodParsed || !prodParsed.products || !prodParsed.products.length) return;
+  if(prodParsed.products[0].bot_id !== bot.id) { showToast('The bot changed. Please upload the file again.', 'error'); prodClearPreview(); return; }
+  const btn = document.getElementById('prodImportBtn');
+  btn.disabled = true;
+  const list = prodParsed.products;
+  let done = 0;
+  try {
+    for(let i = 0; i < list.length; i += PROD_BATCH) {
+      const batch = list.slice(i, i + PROD_BATCH);
+      const { error } = await sb.from('products').upsert(batch, { onConflict: 'bot_id,sku' });
+      if(error) throw error;
+      done += batch.length;
+      btn.textContent = 'Importing… ' + done + ' / ' + list.length;
+    }
+    showToast('Imported ' + done + ' products ✅');
+    prodClearPreview();
+    await prodLoadList();
+  } catch(e) {
+    const msg = (e && e.message) || String(e);
+    const missing = /products/.test(msg) && /schema cache|does not exist/.test(msg);
+    showToast('Import stopped after ' + done + ' products: ' + (missing ? 'the products table is missing. Run the products SQL in Supabase.' : msg), 'error');
+    btn.disabled = false;
+    btn.textContent = 'Retry import';
+  }
+}
+
+async function prodDeleteAll() {
+  const bot = prodBot();
+  if(!bot) return;
+  if(!confirm('Delete ALL products of "' + bot.name + '"? This cannot be undone.')) return;
+  const { error } = await sb.from('products').delete().eq('bot_id', bot.id);
+  if(error) { showToast('Delete failed: ' + error.message, 'error'); return; }
+  showToast('All products deleted');
+  prodLoadList();
+}
+
+function prodDownloadSample() {
+  const csv = 'sku,name,description,category,brand,price,mrp,image_url,product_url,size,color,stock\n' +
+    'SAMPLE-001,Sample product (delete this row),Short description of the product,Category,Brand,999,1299,https://example.com/image.jpg,https://example.com/product,M,Black,10\n' +
+    'SAMPLE-001,Sample product (delete this row),,,,999,1299,,,L,Black,5\n';
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'embedease-products-sample.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /* Boot */
 init();
 </script>
@@ -3351,6 +3809,15 @@ init();
             💡 Your website's domain — e.g. <b>candlelora.com</b> or <b>myshop.com</b><br>
             For multiple sites, separate them with commas: <b>site1.com, site2.com</b>
           </div>
+        </div>
+        <div class="bm-field">
+          <label>What type of business is this?</label>
+          <select class="bm-input" id="bm-btype">
+            <option value="general">General / other</option>
+            <option value="ecommerce">Online store (sells products)</option>
+            <option value="services">Services business</option>
+            <option value="education">Education / courses</option>
+          </select>
         </div>
         <div class="bm-field">
           <label>Welcome Message</label>

@@ -246,6 +246,27 @@
     '.eer-e{background:#fef2f2;color:#dc2626;align-self:flex-start;',
     'border:1px solid #fca5a5;font-size:12.5px;border-radius:12px;padding:8px 12px}',
 
+    /* Product cards (online stores) */
+    '.eer-pc{display:flex;gap:10px;overflow-x:auto;align-self:stretch;min-width:0;padding:2px 2px 8px;',
+    'scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}',
+    '.eer-pc::-webkit-scrollbar{height:4px}',
+    '.eer-pc::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:2px}',
+    '.eer-pd{flex:0 0 150px;width:150px;background:#fff;border-radius:12px;overflow:hidden;',
+    'box-shadow:0 1px 3px rgba(0,0,0,.1);border:1px solid #eef0f2;display:flex;flex-direction:column;',
+    'text-decoration:none;color:inherit;scroll-snap-align:start;animation:eefi .18s ease both}',
+    'a.eer-pd:hover{border-color:' + COLOR + '}',
+    '.eer-pd-i{width:100%;height:120px;background:#f1f3f5;flex-shrink:0}',
+    '.eer-pd-i img{width:100%;height:100%;object-fit:cover;display:block}',
+    '.eer-pd-b{padding:8px 10px 10px;display:flex;flex-direction:column;gap:3px;flex:1}',
+    '.eer-pd-n{font-size:12.5px;font-weight:600;color:#111827;line-height:1.3;',
+    'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}',
+    '.eer-pd-p{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}',
+    '.eer-pd-pn{font-size:13px;font-weight:700;color:#111827}',
+    '.eer-pd-mrp{font-size:11px;color:#9ca3af;text-decoration:line-through}',
+    '.eer-pd-m{font-size:11px;color:#6b7280;line-height:1.35;text-transform:capitalize;word-break:break-word}',
+    '.eer-pd-o{font-size:11px;font-weight:600;color:#b91c1c}',
+    '.eer-pd-v{font-size:11.5px;font-weight:600;color:' + COLOR + ';margin-top:auto;padding-top:3px}',
+
     /* Typing Animation */
     '@keyframes eeb{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}',
     '#eer-ty{display:flex;gap:5px;padding:10px 14px;background:#fff;border-radius:18px;',
@@ -464,6 +485,67 @@
     d.textContent = txt; // textContent automatically escapes user/AI output preventing XSS
     c.appendChild(d); scrollB();
   }
+  /* Product cards: built with DOM methods only (textContent, validated URLs), never innerHTML with data */
+  function mkEl(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function safeHttp(u) { return (typeof u === 'string' && /^https?:\/\//i.test(u)) ? u : ''; }
+  function fmtPrice(n, cur) {
+    if (n === null || n === undefined || isNaN(Number(n))) return '';
+    var v = Number(n), s;
+    try { s = v.toLocaleString('en-IN'); } catch (e) { s = String(v); }
+    return (!cur || cur === 'INR' ? '\u20B9' : cur + ' ') + s;
+  }
+  function productCard(p) {
+    var link = safeHttp(p.product_url);
+    var card = mkEl(link ? 'a' : 'div', 'eer-pd');
+    if (link) {
+      card.href = link; card.target = '_blank'; card.rel = 'noopener noreferrer';
+      card.addEventListener('click', function () { trackEvent('product_clicked', { product_id: String(p.id || '') }); });
+    }
+    var imgBox = mkEl('div', 'eer-pd-i');
+    var src = safeHttp(p.image_url);
+    if (src) {
+      var im = document.createElement('img');
+      im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
+      im.onerror = function () { if (im.parentNode) im.parentNode.removeChild(im); };
+      im.src = src;
+      imgBox.appendChild(im);
+    }
+    card.appendChild(imgBox);
+    var b = mkEl('div', 'eer-pd-b');
+    b.appendChild(mkEl('div', 'eer-pd-n', String(p.name || '')));
+    var price = fmtPrice(p.price, p.currency);
+    if (price) {
+      var pr = mkEl('div', 'eer-pd-p');
+      pr.appendChild(mkEl('span', 'eer-pd-pn', price));
+      if (p.compare_at_price && Number(p.compare_at_price) > Number(p.price)) {
+        pr.appendChild(mkEl('span', 'eer-pd-mrp', fmtPrice(p.compare_at_price, p.currency)));
+      }
+      b.appendChild(pr);
+    }
+    var meta = [];
+    if (p.colors && p.colors.length) meta.push(p.colors.slice(0, 3).join(', '));
+    if (p.sizes && p.sizes.length) meta.push('Sizes: ' + p.sizes.slice(0, 5).join(', '));
+    if (meta.length) b.appendChild(mkEl('div', 'eer-pd-m', meta.join(' \u00B7 ')));
+    if (p.in_stock === false) b.appendChild(mkEl('div', 'eer-pd-o', 'Out of stock'));
+    else if (link) b.appendChild(mkEl('div', 'eer-pd-v', 'View product'));
+    card.appendChild(b);
+    return card;
+  }
+  function addProducts(list) {
+    var c = g('eer-msgs');
+    if (!c || !Array.isArray(list) || !list.length) return;
+    var row = mkEl('div', 'eer-pc');
+    for (var i = 0; i < list.length && i < 6; i++) {
+      if (list[i] && typeof list[i] === 'object') row.appendChild(productCard(list[i]));
+    }
+    if (!row.childNodes.length) return;
+    c.appendChild(row); scrollB();
+  }
   function showTyping() {
     var c = g('eer-msgs'); if (!c || g('eer-ty')) return;
     var t = document.createElement('div');
@@ -520,6 +602,7 @@
         var rep = (res.d && res.d.response) ? res.d.response
                 : 'I could not generate a response. Please try again.';
         addMsg(rep, 'eer-b');
+        if (res.d && res.d.products) addProducts(res.d.products);
         hist.push({ role: 'assistant', content: rep });
         // The visitor shared their email in the chat and it was saved as a lead: no need for the form
         if (res.d && res.d.lead_captured && !leadDone) {
