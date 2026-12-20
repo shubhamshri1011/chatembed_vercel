@@ -247,7 +247,7 @@
     'border:1px solid #fca5a5;font-size:12.5px;border-radius:12px;padding:8px 12px}',
 
     /* Product cards (online stores) */
-    '.eer-pc{display:flex;gap:10px;overflow-x:auto;align-self:stretch;min-width:0;padding:2px 2px 10px;',
+    '.eer-pc{flex-shrink:0;display:flex;gap:10px;overflow-x:auto;align-self:stretch;min-width:0;padding:2px 2px 10px;',
     'scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}',
     '.eer-pc::-webkit-scrollbar{height:4px}',
     '.eer-pc::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:2px}',
