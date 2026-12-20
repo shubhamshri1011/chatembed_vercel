@@ -241,11 +241,12 @@
           </div>
 
           <div class="platform-card" id="plat-nextjs">
-            <h3 class="heading-sm" style="margin-bottom:4px;">React / Next.js</h3>
+            <h3 class="heading-sm" style="margin-bottom:4px;">React, Vite, Next.js &amp; AI-built sites (Lovable, Bolt, v0)</h3>
             <ol>
-              <li>In your root layout (<code>app/layout.tsx</code> or <code>pages/_document.tsx</code>):</li>
-              <li>Add <code>&lt;Script src="https://embedease.in/widget.js" ... /&gt;</code> with strategy="lazyOnload".</li>
-              <li>Verify in browser console.</li>
+              <li><strong>Vite / Create React App / Lovable / Bolt:</strong> open <code>index.html</code> (project root or <code>public/</code>) and paste the script tag just before <code>&lt;/body&gt;</code>.</li>
+              <li><strong>Next.js:</strong> in <code>app/layout.tsx</code> add <code>&lt;Script src="https://embedease.in/widget.js" strategy="lazyOnload" data-bot-id="YOUR_BOT_ID" /&gt;</code> using <code>next/script</code>.</li>
+              <li><strong>Not sure?</strong> In your EmbedEase dashboard open My Bots → <code>{ }</code> → <em>AI builder prompt</em>, copy it and paste it into Lovable, Bolt, v0, Cursor or ChatGPT.</li>
+              <li>Reload your site and look for the chat bubble in the bottom corner.</li>
             </ol>
           </div>
         </div>

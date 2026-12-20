@@ -258,6 +258,25 @@ serve(async (req) => {
       return reply({ ok: true });
     }
 
+    // Abuse protection: cap message size and messages per visitor session (protects the AI bill).
+    if (!get_questions && (typeof message !== 'string' || !message.trim())) return reply({ error: 'Missing message' }, 400);
+    if (typeof message === 'string' && message.length > 1500) return reply({ error: 'Message is too long. Please keep it under 1500 characters.' }, 413);
+    if (session_id && !get_questions) {
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { data: cur } = await supabase
+        .from('conversations')
+        .select('msg_count')
+        .eq('bot_id', bot.id)
+        .eq('session_id', session_id)
+        .gte('started_at', since)
+        .order('started_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if ((cur?.msg_count || 0) >= 120) {
+        return reply({ error: 'You have reached the message limit for this chat. Please contact us directly.', limit_reached: true }, 429);
+      }
+    }
+
     // 2. Fetch owner's profile to verify plan usage limit
     const { data: profile } = await supabase
       .from('profiles')
