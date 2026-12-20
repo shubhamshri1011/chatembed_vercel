@@ -239,7 +239,7 @@
     '#eer-msgs{display:flex;flex-direction:column;gap:8px;padding:12px 14px;flex:1;min-height:20px}',
     '@keyframes eefi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
     '.eer-m{max-width:84%;padding:10px 14px;border-radius:18px;font-size:13.5px;',
-    'line-height:1.55;animation:eefi .18s ease both;word-break:break-word}',
+    'line-height:1.55;animation:eefi .18s ease both;word-break:break-word;white-space:pre-wrap}',
     '.eer-b{background:#fff;color:#1f2937;align-self:flex-start;',
     'border-bottom-left-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.08)}',
     '.eer-u{background:' + COLOR + ';color:#fff;align-self:flex-end;border-bottom-right-radius:4px}',
@@ -247,25 +247,34 @@
     'border:1px solid #fca5a5;font-size:12.5px;border-radius:12px;padding:8px 12px}',
 
     /* Product cards (online stores) */
-    '.eer-pc{display:flex;gap:10px;overflow-x:auto;align-self:stretch;min-width:0;padding:2px 2px 8px;',
+    '.eer-pc{display:flex;gap:10px;overflow-x:auto;align-self:stretch;min-width:0;padding:2px 2px 10px;',
     'scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}',
     '.eer-pc::-webkit-scrollbar{height:4px}',
     '.eer-pc::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:2px}',
-    '.eer-pd{flex:0 0 150px;width:150px;background:#fff;border-radius:12px;overflow:hidden;',
-    'box-shadow:0 1px 3px rgba(0,0,0,.1);border:1px solid #eef0f2;display:flex;flex-direction:column;',
-    'text-decoration:none;color:inherit;scroll-snap-align:start;animation:eefi .18s ease both}',
-    'a.eer-pd:hover{border-color:' + COLOR + '}',
-    '.eer-pd-i{width:100%;height:120px;background:#f1f3f5;flex-shrink:0}',
-    '.eer-pd-i img{width:100%;height:100%;object-fit:cover;display:block}',
-    '.eer-pd-b{padding:8px 10px 10px;display:flex;flex-direction:column;gap:3px;flex:1}',
-    '.eer-pd-n{font-size:12.5px;font-weight:600;color:#111827;line-height:1.3;',
+    '.eer-pd{flex:0 0 176px;width:176px;background:#fff;border-radius:14px;overflow:hidden;',
+    'box-shadow:0 1px 4px rgba(0,0,0,.1);border:1px solid #eef0f2;display:flex;flex-direction:column;',
+    'scroll-snap-align:start;animation:eefi .18s ease both}',
+    '.eer-pd-i{display:block;position:relative;width:100%;height:168px;background:#f1f3f5;flex-shrink:0;text-decoration:none}',
+    '.eer-pd-i img{width:100%;height:100%;object-fit:contain;background:#f3f4f6;display:block}',
+    '.eer-pd-tag{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.95);color:#374151;font-size:10.5px;',
+    'font-weight:600;padding:2px 7px;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.12)}',
+    '.eer-pd-b{padding:9px 10px 10px;display:flex;flex-direction:column;gap:4px;flex:1}',
+    '.eer-pd-n{font-size:12.5px;font-weight:600;color:#111827;line-height:1.3;text-decoration:none;',
     'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}',
     '.eer-pd-p{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}',
-    '.eer-pd-pn{font-size:13px;font-weight:700;color:#111827}',
-    '.eer-pd-mrp{font-size:11px;color:#9ca3af;text-decoration:line-through}',
+    '.eer-pd-off{font-size:11.5px;font-weight:700;color:#15803d}',
+    '.eer-pd-mrp{font-size:11.5px;color:#9ca3af;text-decoration:line-through}',
+    '.eer-pd-pn{font-size:14px;font-weight:700;color:#111827}',
     '.eer-pd-m{font-size:11px;color:#6b7280;line-height:1.35;text-transform:capitalize;word-break:break-word}',
     '.eer-pd-o{font-size:11px;font-weight:600;color:#b91c1c}',
-    '.eer-pd-v{font-size:11.5px;font-weight:600;color:' + COLOR + ';margin-top:auto;padding-top:3px}',
+    '.eer-pd-act{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:6px}',
+    '.eer-pd-buy,.eer-pd-ask{display:block;width:100%;text-align:center;font-size:12.5px;font-weight:600;',
+    'padding:8px 6px;border-radius:10px;cursor:pointer;text-decoration:none;font-family:inherit;line-height:1.2;',
+    '-webkit-tap-highlight-color:transparent}',
+    '.eer-pd-buy{background:' + COLOR + ';color:#fff;border:1.5px solid ' + COLOR + '}',
+    '.eer-pd-buy:hover{opacity:.9}',
+    '.eer-pd-ask{background:#f3f4f6;color:#374151;border:1.5px solid #f3f4f6}',
+    '.eer-pd-ask:hover{background:#e5e7eb}',
 
     /* Typing Animation */
     '@keyframes eeb{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}',
@@ -478,10 +487,22 @@
   }
 
   /* ── 10. MESSAGES & RENDERING (SANITIZED) ───────────────── */
+  // The AI sometimes answers with markdown. The widget shows plain text, so remove the symbols and keep the line breaks.
+  function cleanMd(t) {
+    return String(t || '')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/^[ \t]*[*-][ \t]+/gm, '\u2022 ')
+      .replace(/[ \t]+\*[ \t]+(?=[A-Z0-9"'(])/g, '\n\u2022 ')
+      .replace(/^#{1,6}[ \t]+/gm, '')
+      .replace(/\*/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
   function addMsg(txt, cls) {
     var c = g('eer-msgs'); if (!c) return;
     var d = document.createElement('div');
     d.className = 'eer-m ' + cls;
+    if (cls === 'eer-b') txt = cleanMd(txt);
     d.textContent = txt; // textContent automatically escapes user/AI output preventing XSS
     c.appendChild(d); scrollB();
   }
@@ -501,12 +522,14 @@
   }
   function productCard(p) {
     var link = safeHttp(p.product_url);
-    var card = mkEl(link ? 'a' : 'div', 'eer-pd');
-    if (link) {
-      card.href = link; card.target = '_blank'; card.rel = 'noopener noreferrer';
-      card.addEventListener('click', function () { trackEvent('product_clicked', { product_id: String(p.id || '') }); });
+    var card = mkEl('div', 'eer-pd');
+    function onOpen() { trackEvent('product_clicked', { product_id: String(p.id || '') }); }
+    function asLink(el) {
+      el.href = link; el.target = '_blank'; el.rel = 'noopener noreferrer';
+      el.addEventListener('click', onOpen);
     }
-    var imgBox = mkEl('div', 'eer-pd-i');
+    var imgBox = mkEl(link ? 'a' : 'div', 'eer-pd-i');
+    if (link) asLink(imgBox);
     var src = safeHttp(p.image_url);
     if (src) {
       var im = document.createElement('img');
@@ -515,16 +538,24 @@
       im.src = src;
       imgBox.appendChild(im);
     }
+    if (p.colors && p.colors.length > 1) imgBox.appendChild(mkEl('span', 'eer-pd-tag', p.colors.length + ' colours'));
     card.appendChild(imgBox);
+
     var b = mkEl('div', 'eer-pd-b');
-    b.appendChild(mkEl('div', 'eer-pd-n', String(p.name || '')));
+    var nm = mkEl(link ? 'a' : 'div', 'eer-pd-n', String(p.name || ''));
+    if (link) asLink(nm);
+    b.appendChild(nm);
+
     var price = fmtPrice(p.price, p.currency);
     if (price) {
       var pr = mkEl('div', 'eer-pd-p');
-      pr.appendChild(mkEl('span', 'eer-pd-pn', price));
-      if (p.compare_at_price && Number(p.compare_at_price) > Number(p.price)) {
+      var pv = Number(p.price), mv = Number(p.compare_at_price);
+      if (mv > pv && pv > 0) {
+        var pct = Math.round((mv - pv) / mv * 100);
+        if (pct >= 1 && pct <= 95) pr.appendChild(mkEl('span', 'eer-pd-off', '\u2193' + pct + '%'));
         pr.appendChild(mkEl('span', 'eer-pd-mrp', fmtPrice(p.compare_at_price, p.currency)));
       }
+      pr.appendChild(mkEl('span', 'eer-pd-pn', price));
       b.appendChild(pr);
     }
     var meta = [];
@@ -532,7 +563,24 @@
     if (p.sizes && p.sizes.length) meta.push('Sizes: ' + p.sizes.slice(0, 5).join(', '));
     if (meta.length) b.appendChild(mkEl('div', 'eer-pd-m', meta.join(' \u00B7 ')));
     if (p.in_stock === false) b.appendChild(mkEl('div', 'eer-pd-o', 'Out of stock'));
-    else if (link) b.appendChild(mkEl('div', 'eer-pd-v', 'View product'));
+
+    var act = mkEl('div', 'eer-pd-act');
+    if (link && p.in_stock !== false) {
+      var buy = mkEl('a', 'eer-pd-buy', 'Buy Now');
+      asLink(buy);
+      buy.addEventListener('click', function () { trackEvent('buy_clicked', { product_id: String(p.id || '') }); });
+      act.appendChild(buy);
+    }
+    var ask = mkEl('button', 'eer-pd-ask', 'Ask more');
+    ask.type = 'button';
+    ask.addEventListener('click', function () {
+      if (busy) return;
+      var inp = g('eer-inp'); if (!inp) return;
+      inp.value = 'Tell me more about ' + String(p.name || 'this product').slice(0, 100);
+      send();
+    });
+    act.appendChild(ask);
+    b.appendChild(act);
     card.appendChild(b);
     return card;
   }

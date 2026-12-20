@@ -363,15 +363,27 @@ async function extractIntentWithGemini(message: string, history: Msg[]): Promise
   return sanitizeIntent(JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')));
 }
 
+// "yes", "ok show me", "haan dikhao": the visitor is agreeing to something the bot offered.
+const AFFIRM_RE = /^(yes|yeah|yep|yup|sure|ok(ay)?|please|pls|haan|han|ha|ji|ji haan|show( me)?( them| it)?|show me please|dikhao|dikha do|dikhaiye|go ahead|why not|definitely|of course)[\s!.?,]*$/i;
+
 async function getShoppingIntent(message: string, history: Msg[]): Promise<Intent> {
   if (SMALL_TALK_RE.test(message.trim())) return emptyIntent();
+
+  // A short "yes" repeats the visitor's previous request, so the products are searched again and shown as cards.
+  let effective = message;
+  if (AFFIRM_RE.test(message.trim())) {
+    const prev = [...history].reverse().find((m) => m.role === 'user' && !AFFIRM_RE.test(m.content.trim()));
+    if (!prev) return emptyIntent();
+    effective = prev.content;
+  }
+
   try {
-    const viaAi = await extractIntentWithGemini(message, history);
+    const viaAi = await extractIntentWithGemini(effective, history);
     if (viaAi) return viaAi;
   } catch (e: any) {
     console.error('[chat] intent extraction failed, using fallback:', e?.message || e);
   }
-  return fallbackIntent(message);
+  return fallbackIntent(effective);
 }
 
 type Found = { products: any[]; relaxed: boolean };
