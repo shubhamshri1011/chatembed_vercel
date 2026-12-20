@@ -6,7 +6,7 @@
  *   data-bot-id="YOUR_BOT_ID"
  *   data-color="#0E6B4D"
  *   data-name="Aria"
- *   data-whatsapp="919425625642"
+ *   data-whatsapp="91XXXXXXXXXX"   (only when SHOW_WHATSAPP is true)
  *   data-welcome="Hi! How can I help you today?">
  * </script>
  */
@@ -29,7 +29,9 @@
   var NAME     = sc.getAttribute('data-name')     || 'AI Assistant';
   var WELCOME  = sc.getAttribute('data-welcome')  || 'Hi! How can I help your business today?';
   var POS      = sc.getAttribute('data-position') || 'right';
-  var WA_PHONE = sc.getAttribute('data-whatsapp') || '';
+  /* Feature flag: set to true to re-enable the WhatsApp button (needs data-whatsapp on the script tag). */
+  var SHOW_WHATSAPP = false;
+  var WA_PHONE = SHOW_WHATSAPP ? (sc.getAttribute('data-whatsapp') || '') : '';
   var BASE_URL = sc.getAttribute('data-api')      || 'https://rlzscyjegyorjpagguhc.supabase.co/functions/v1';
 
   var ANON     = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJsenNjeWplZ3lvcmpwYWdndWhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0MjU2MDMsImV4cCI6MjA1OTAwMTYwM30.p-4Bsa_yL2vGUfFnImHGPBKJYu7qMmRilLLDdHNu5Oo';

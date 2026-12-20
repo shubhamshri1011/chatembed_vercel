@@ -600,3 +600,6 @@ p {
     padding: 0.75rem 1rem;
   }
 }
+
+/* ── Feature flags: hidden unless EMBEDEASE_FLAGS.SHOW_WHATSAPP is true (assets/config.js) ── */
+html:not(.show-whatsapp) [data-feature="whatsapp"] { display: none !important; }

@@ -13,10 +13,27 @@ function escapeHtml(str: unknown): string {
     .replace(/'/g, '&#039;');
 }
 
+// Per-IP rate limit (in-memory, per function instance: a basic shield against bursts and bots).
+const rateBuckets = new Map<string, number[]>();
+function rateLimited(req: Request, key: string, max: number, windowMs: number): boolean {
+  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('cf-connecting-ip') || '';
+  if (!ip) return false;
+  const k = key + ':' + ip, now = Date.now();
+  const recent = (rateBuckets.get(k) || []).filter((t) => now - t < windowMs);
+  if (recent.length >= max) { rateBuckets.set(k, recent); return true; }
+  recent.push(now); rateBuckets.set(k, recent);
+  if (rateBuckets.size > 5000) rateBuckets.clear();
+  return false;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
+  const fail = (msg: string, status: number) => new Response(JSON.stringify({ error: msg }), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  if (req.method !== 'POST') return fail('Method Not Allowed', 405);
+  // 8 lead submissions per IP per 10 minutes
+  if (rateLimited(req, 'lead', 8, 600_000)) return fail('Too many submissions. Please try again later.', 429);
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
@@ -45,6 +62,12 @@ serve(async (req) => {
       notes,
     } = body;
 
+    if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) || email.length > 254) {
+      return fail('Please enter a valid email address', 400);
+    }
+    if ((name && String(name).length > 120) || (phone && !/^[0-9+()\-\s]{6,20}$/.test(String(phone).trim())) || (notes && String(notes).length > 2000)) {
+      return fail('Invalid name, phone or notes', 400);
+    }
     if (!bot_id || !email) {
       return new Response(JSON.stringify({ error: 'bot_id and email are required' }), {
         status: 400,

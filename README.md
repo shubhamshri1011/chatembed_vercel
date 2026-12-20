@@ -121,3 +121,14 @@ npx supabase secrets set RESEND_API_KEY=re_1234567890abcdef...
 3. **No Phantom Claims**: Honest pricing formulas, real live cost calculators, transparent platform fees, and verifiable case studies only.
 4. **Honeypot & Rate-Limited Forms**: All web forms include hidden honeypot traps and per-IP sliding rate limits to halt automated scrapers and injection bots.
 
+
+## Feature flags
+
+`SHOW_WHATSAPP` is `false`. All WhatsApp code and data is kept, only hidden.
+
+To bring WhatsApp back:
+1. `assets/config.js`: set `SHOW_WHATSAPP: true` (site copy, pricing lines, dashboard tab, lead buttons).
+2. `widget.js`: set `var SHOW_WHATSAPP = true;` (chat widget WhatsApp button).
+3. `whatsapp-marketing.html`: delete the `noindex` meta tag, and add the page back to `sitemap.xml`.
+
+Out of scope pages (`google-ads-app-install`, `meta-ads-management`, `lead-tracking`, `blog`) are redirected to `/` in `vercel.json`; the files are untouched.
