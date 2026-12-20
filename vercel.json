@@ -97,17 +97,6 @@
   ],
   "redirects": [
     {
-      "source": "/:path(.*)",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.embedease.in"
-        }
-      ],
-      "destination": "https://embedease.in/:path",
-      "permanent": true
-    },
-    {
       "source": "/google-ads-app-install",
       "destination": "/",
       "permanent": false
