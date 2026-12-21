@@ -644,12 +644,16 @@ serve(async (req) => {
     // 2. Fetch owner's profile to verify plan usage limit
     const { data: profile } = await supabase
       .from('profiles')
-      .select('id, plan, plan_status, convos_used, convos_limit')
+      .select('id, plan, plan_status, convos_used, convos_limit, plan_expires_at')
       .eq('id', bot.user_id)
       .single();
 
     const used = profile?.convos_used || 0;
-    const limit = profile?.convos_limit || 100;
+    let limit = profile?.convos_limit || 100;
+    // A paid plan whose period (plus grace) has ended falls back to the free limit.
+    if (profile?.plan_expires_at && new Date(profile.plan_expires_at).getTime() < Date.now()) {
+      limit = Math.min(limit, 100);
+    }
 
     if (used >= limit) {
       return reply(
