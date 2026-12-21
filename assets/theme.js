@@ -81,7 +81,8 @@
                 <li><a href="/contact" class="footer-link">Contact</a></li>
                 <li><a href="/privacy" class="footer-link">Privacy</a></li>
                 <li><a href="/terms" class="footer-link">Terms</a></li>
-                <li><a href="/refund" class="footer-link">Refunds</a></li>
+                <li><a href="/refund" class="footer-link">Cancellation &amp; Refund</a></li>
+                <li><a href="/shipping" class="footer-link">Shipping &amp; Exchange</a></li>
                 <li><a href="https://marketingbaba.online" class="footer-link" target="_blank" rel="noopener" title="MarketingBaba, AI product photos for Indian sellers">MarketingBaba</a></li>
               </ul>
             </div>
