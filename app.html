@@ -910,7 +910,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
             </div>
             <div class="card-body">
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem" id="planCards"></div>
-              <div style="font-size:.76rem;color:var(--muted);margin-top:.9rem">Autopay through Razorpay (UPI, card or netbanking mandate). You can cancel anytime and keep your plan until the period ends. Prices in INR.</div>
+              <div style="font-size:.76rem;color:var(--muted);margin-top:.9rem">Subscribe uses autopay (card or eMandate). Prefer UPI or QR? Use "Pay once": one payment covers one month or year and you renew yourself. Cancel autopay anytime and keep your plan until the period ends. Prices in INR.</div>
             </div>
           </div>
           <div class="card full">
@@ -1979,11 +1979,15 @@ function renderPlanCards() {
     const isCur = cur === k;
     const label = isCur ? 'Current plan' : (hasActiveSub ? 'Cancel current plan first' : 'Subscribe');
     const disabled = isCur || hasActiveSub;
+    const paidRunning = cur !== 'free_trial';
+    const otDisabled = hasActiveSub || (paidRunning && !isCur);
+    const otLabel = isCur && paidRunning ? 'Renew with UPI / QR (one time)' : 'Pay once with UPI / QR (no autopay)';
     return `<div style="border:1px solid ${k === 'growth' ? 'var(--brand)' : 'var(--border)'};border-radius:12px;padding:1rem">
       <div style="font-weight:700">${m.label}</div>
       <div style="font-family:'Fraunces',serif;font-size:1.6rem;font-weight:700;margin:.3rem 0">${inr(m[billingCycle])}<span style="font-size:.8rem;font-weight:500;color:var(--muted)"> /${billingCycle === 'monthly' ? 'month' : 'year'}</span></div>
       <div style="font-size:.8rem;color:var(--muted);margin-bottom:.8rem">${m.limit.toLocaleString('en-IN')} conversations / cycle<br>${m.bots} website${m.bots > 1 ? 's' : ''}</div>
       <button class="save-btn" style="width:100%;${disabled ? 'opacity:.55;cursor:default' : ''}" ${disabled ? 'disabled' : ''} onclick="startCheckout('${k}','${billingCycle}', this)">${label}</button>
+      <button class="save-btn" style="width:100%;margin-top:.5rem;background:transparent;color:var(--text);border:1px solid var(--border);${otDisabled ? 'opacity:.55;cursor:default' : ''}" ${otDisabled ? 'disabled' : ''} onclick="startOneTime('${k}','${billingCycle}', this)">${otLabel}</button>
     </div>`;
   }).join('');
 }
@@ -2001,9 +2005,12 @@ function renderBilling() {
     if (st) { st.textContent = 'Free'; st.style.background = 'var(--surface2)'; st.style.color = 'var(--muted)'; }
   } else {
     set('bill-price', inr(m[p.billing_cycle === 'yearly' ? 'yearly' : 'monthly']) + ' / ' + (p.billing_cycle === 'yearly' ? 'year' : 'month'));
-    if (p.cancel_at_period_end) {
+    if (sub && p.cancel_at_period_end) {
       set('bill-renew', until ? 'Autopay cancelled. Your plan stays active until ' + fmtDate(until) + '.' : 'Autopay cancelled.');
       if (st) { st.textContent = 'Cancelling'; st.style.background = 'rgba(224,165,38,0.18)'; st.style.color = 'var(--brand2)'; }
+    } else if (!sub) {
+      set('bill-renew', until ? 'Paid one time. Active until ' + fmtDate(until) + '. Renew before then to keep your plan.' : '');
+      if (st) { st.textContent = 'Active'; st.style.background = 'rgba(14,107,77,0.12)'; st.style.color = 'var(--brand)'; }
     } else {
       set('bill-renew', until ? 'Next renewal around ' + fmtDate(until) + ' (autopay).' : '');
       if (st) { st.textContent = 'Active'; st.style.background = 'rgba(14,107,77,0.12)'; st.style.color = 'var(--brand)'; }
@@ -2051,12 +2058,39 @@ async function startCheckout(plan, billing, btn) {
   }
 }
 
+async function startOneTime(plan, billing, btn) {
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Please wait...'; }
+  try {
+    const d = await authedFn('create-order', { plan, billing });
+    if (typeof Razorpay === 'undefined') throw new Error('Payment window could not load. Please refresh and try again.');
+    const rzp = new Razorpay({
+      key: d.key_id,
+      order_id: d.order_id,
+      amount: d.amount,
+      currency: d.currency,
+      name: 'EmbedEase',
+      description: d.plan_name + ' plan, one ' + (d.billing === 'yearly' ? 'year' : 'month') + ' (no autopay)',
+      prefill: { email: d.email, name: currentProfile?.full_name || '' },
+      theme: { color: '#0E6B4D' },
+      modal: { ondismiss: () => { if (btn) { btn.disabled = false; btn.textContent = old; } } },
+      handler: () => waitForActivation(plan)
+    });
+    rzp.on('payment.failed', r => showToast(r?.error?.description || 'Payment failed. Please try again.', 'error'));
+    rzp.open();
+  } catch (e) {
+    showToast(e.message, 'error');
+    if (btn) { btn.disabled = false; btn.textContent = old; }
+  }
+}
+
 async function waitForActivation(plan) {
   showToast('Payment received. Activating your plan...');
+  const beforePlan = currentProfile?.plan, beforeExp = currentProfile?.plan_expires_at;
   for (let i = 0; i < 15; i++) {
     await new Promise(r => setTimeout(r, 2500));
     await loadProfile();
-    if (currentProfile?.plan === plan) {
+    if (currentProfile?.plan === plan && (beforePlan !== plan || currentProfile?.plan_expires_at !== beforeExp)) {
       showToast('Your ' + PLAN_META[plan].label + ' plan is active!');
       updateMetrics(); launchDashLabels();
       loadPayments().then(() => renderPayments());
