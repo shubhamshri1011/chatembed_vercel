@@ -10,6 +10,11 @@ async function hmacSha256Hex(secret: string, message: string): Promise<string> {
 }
 
 const PLAN_LIMITS: Record<string, number> = { starter: 1000, growth: 5000, scale: 15000 };
+const ONE_TIME_PRICES: Record<string, Record<string, number>> = {
+  starter: { monthly: 999, yearly: 9990 },
+  growth: { monthly: 2499, yearly: 24990 },
+  scale: { monthly: 4999, yearly: 49990 },
+};
 const FREE_LIMIT = 100;
 const GRACE_MS = 2 * 24 * 60 * 60 * 1000; // keep the plan 2 days past the paid period (renewal retries / webhook delay)
 
@@ -52,6 +57,31 @@ serve(async (req) => {
         .eq('razorpay_plan_id', razorpayPlanId)
         .maybeSingle();
       return data as { plan: string; billing_cycle: string; amount: number } | null;
+    };
+
+    // Partner commission: recurring, only for ACTIVE partners, never on their own payments.
+    const giveCommission = async (userId: string, paymentRowId: string | undefined, amountRupees: number) => {
+      const { data: partnerClient } = await supabase
+        .from('partner_clients')
+        .select('partner_id, partners(id, user_id, status, commission_rate)')
+        .or(`client_id.eq.${userId},client_user_id.eq.${userId}`)
+        .maybeSingle();
+      const partner = (partnerClient as any)?.partners;
+      if (partnerClient && partner && paymentRowId && partner.status === 'active' && partner.user_id !== userId) {
+        const rate = Number(partner.commission_rate || 20);
+        const commissionAmount = Math.round(amountRupees * rate) / 100;
+        const { error: comErr } = await supabase.from('commissions').insert({
+          partner_id: partnerClient.partner_id,
+          payment_id: paymentRowId,
+          amount: commissionAmount,
+          commission_amount: commissionAmount,
+          subscription_amount: amountRupees,
+          commission_rate: rate,
+          client_user_id: userId,
+          status: 'pending',
+        });
+        if (comErr && !/duplicate|unique/i.test(comErr.message)) console.error('Commission insert failed:', comErr.message);
+      }
     };
 
     // ── subscription.charged: first payment and every renewal ───────────────
@@ -107,28 +137,7 @@ serve(async (req) => {
         })
         .eq('id', userId);
 
-      // Partner commission: recurring, only for ACTIVE partners, never on their own payments.
-      const { data: partnerClient } = await supabase
-        .from('partner_clients')
-        .select('partner_id, partners(id, user_id, status, commission_rate)')
-        .or(`client_id.eq.${userId},client_user_id.eq.${userId}`)
-        .maybeSingle();
-      const partner = (partnerClient as any)?.partners;
-      if (partnerClient && partner && paymentRecord?.id && partner.status === 'active' && partner.user_id !== userId) {
-        const rate = Number(partner.commission_rate || 20);
-        const commissionAmount = Math.round(planInfo.amount * rate) / 100;
-        const { error: comErr } = await supabase.from('commissions').insert({
-          partner_id: partnerClient.partner_id,
-          payment_id: paymentRecord.id,
-          amount: commissionAmount,
-          commission_amount: commissionAmount,
-          subscription_amount: planInfo.amount,
-          commission_rate: rate,
-          client_user_id: userId,
-          status: 'pending',
-        });
-        if (comErr && !/duplicate|unique/i.test(comErr.message)) console.error('Commission insert failed:', comErr.message);
-      }
+      await giveCommission(userId, paymentRecord?.id, planInfo.amount);
       return ok();
     }
 
@@ -163,6 +172,71 @@ serve(async (req) => {
       return ok();
     }
 
+    // ── payment.captured: one-time payment (UPI / QR / card) made through create-order ──
+    // Subscription payments also fire payment.captured; those are handled by subscription.charged, so skip them.
+    if (event === 'payment.captured' && payEntity && payEntity.order_id && !payEntity.subscription_id && !payEntity.invoice_id) {
+      if (!keyId || !keySecret) { console.error('Razorpay keys missing'); return new Response(JSON.stringify({ error: 'not_configured' }), { status: 500 }); }
+      // Read the order from Razorpay itself, so notes and amount cannot be faked.
+      const orderRes = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(payEntity.order_id)}`, {
+        headers: { Authorization: 'Basic ' + btoa(`${keyId}:${keySecret}`) },
+      });
+      if (!orderRes.ok) { console.error('order fetch failed', orderRes.status); return new Response(JSON.stringify({ error: 'order_fetch_failed' }), { status: 500 }); }
+      const order = await orderRes.json();
+      const n = order.notes || {};
+      if (n.kind !== 'one_time') return ok({ status: 'ignored_not_ours' });
+      const userId: string = n.user_id;
+      const plan: string = n.plan;
+      const cycle: string = n.billing === 'yearly' ? 'yearly' : 'monthly';
+      const price = ONE_TIME_PRICES[plan]?.[cycle];
+      if (!userId || !price) return ok({ status: 'ignored_unknown' });
+      const paidRupees = Math.round(Number(payEntity.amount || 0)) / 100;
+      if (paidRupees !== price || Number(order.amount) / 100 !== price) {
+        console.error(`One-time amount mismatch ${payEntity.id}: paid ${paidRupees}, order ${Number(order.amount) / 100}, expected ${price}`);
+        return ok({ status: 'ignored_amount_mismatch' });
+      }
+
+      const { data: paymentRecord, error: payError } = await supabase
+        .from('payments')
+        .insert({
+          user_id: userId,
+          razorpay_payment_id: payEntity.id,
+          razorpay_order_id: payEntity.order_id,
+          razorpay_subscription_id: null,
+          plan,
+          billing_type: cycle,
+          amount: price,
+          currency: 'INR',
+          status: 'success',
+        })
+        .select('id')
+        .single();
+      if (payError) {
+        if (/duplicate|unique/i.test(payError.message)) return ok({ status: 'duplicate' });
+        console.error('payments insert failed:', payError.message);
+        return new Response(JSON.stringify({ error: 'db_error' }), { status: 500 });
+      }
+
+      // Renewing the same plan adds a period on top of the time still left; a new plan starts now.
+      const { data: prof } = await supabase.from('profiles').select('plan, plan_expires_at').eq('id', userId).maybeSingle();
+      const leftUntil = prof?.plan_expires_at ? new Date(prof.plan_expires_at).getTime() - GRACE_MS : 0;
+      const base = prof?.plan === plan && leftUntil > Date.now() ? leftUntil : Date.now();
+      const periodEnd = base + (cycle === 'yearly' ? 365 : 30) * 86400000;
+      await supabase.from('profiles').update({
+        plan,
+        plan_status: 'active',
+        convos_limit: PLAN_LIMITS[plan] ?? 1000,
+        convos_used: 0,
+        razorpay_subscription_id: null, // no autopay
+        razorpay_id: payEntity.id,
+        billing_cycle: cycle,
+        plan_expires_at: new Date(periodEnd + GRACE_MS).toISOString(),
+        cancel_at_period_end: false,
+        updated_at: new Date().toISOString(),
+      }).eq('id', userId);
+      await giveCommission(userId, paymentRecord?.id, price);
+      return ok();
+    }
+
     // ── Refunds ──────────────────────────────────────────────
     if (event === 'refund.processed' || event === 'refund.created') {
       const refund = payload.payload?.refund?.entity;
@@ -183,7 +257,13 @@ serve(async (req) => {
 
           // A full refund ends the plan right away and stops further autopay (best effort).
           const fullRefund = Number(refund?.amount || 0) / 100 >= paymentRecord.amount;
-          if (fullRefund) {
+          if (fullRefund && !paymentRecord.razorpay_subscription_id) {
+            // One-time payment: end the plan only if this was the latest payment.
+            await supabase.from('profiles').update({
+              plan: 'free_trial', plan_status: 'refunded', convos_limit: FREE_LIMIT, plan_expires_at: null,
+              cancel_at_period_end: false, updated_at: new Date().toISOString(),
+            }).eq('id', paymentRecord.user_id).eq('razorpay_id', paymentId).is('razorpay_subscription_id', null);
+          } else if (fullRefund) {
             const { data: profile } = await supabase
               .from('profiles').select('razorpay_subscription_id').eq('id', paymentRecord.user_id).maybeSingle();
             if (profile?.razorpay_subscription_id && profile.razorpay_subscription_id === paymentRecord.razorpay_subscription_id) {
