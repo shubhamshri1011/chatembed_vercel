@@ -12,7 +12,6 @@ serve(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
     const keyId = Deno.env.get('RAZORPAY_KEY_ID') ?? '';
     const keySecret = Deno.env.get('RAZORPAY_KEY_SECRET') ?? '';
@@ -20,11 +19,11 @@ serve(async (req) => {
 
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) return json({ error: 'Please sign in first.' }, 401);
-    const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
-    const { data: { user }, error: userErr } = await userClient.auth.getUser();
-    if (userErr || !user) return json({ error: 'Invalid session. Please sign in again.' }, 401);
-
     const admin = createClient(supabaseUrl, serviceKey);
+    const jwt = authHeader.replace(/^Bearer\s+/i, '').trim();
+    const { data: { user }, error: userErr } = await admin.auth.getUser(jwt);
+    if (userErr || !user) { console.error('auth failed', userErr?.message); return json({ error: 'Invalid session. Please sign in again.' }, 401); }
+
     const { data: profile } = await admin
       .from('profiles')
       .select('razorpay_subscription_id, plan_expires_at, cancel_at_period_end')
