@@ -173,7 +173,9 @@
 
   /* ── 5. CSS STYLES ──────────────────────────────────────── */
   var css = [
-    '#eer,#eer *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}',
+    '#eer,#eer *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}',
+    /* The margin/padding reset must have zero specificity (:where), otherwise it beats every class rule below and removes all spacing. */
+    ':where(#eer,#eer *){margin:0;padding:0}',
     '#eer{position:fixed;z-index:2147483647;' + (isL ? 'left:20px' : 'right:20px') + ';bottom:24px}',
 
     /* Bubble */
@@ -188,10 +190,10 @@
     'display:none;align-items:center;justify-content:center;border:2px solid #fff;pointer-events:none}',
 
     /* Window */
-    '#eer-win{position:absolute;' + (isL ? 'left:0' : 'right:0') + ';bottom:70px;width:370px;',
+    '#eer-win{position:absolute;' + (isL ? 'left:0' : 'right:0') + ';bottom:70px;width:min(380px,calc(100vw - 32px));',
     'background:#fff;border-radius:20px;',
     'box-shadow:0 20px 60px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06);',
-    'display:flex;flex-direction:column;overflow:hidden;max-height:560px;',
+    'display:flex;flex-direction:column;overflow:hidden;max-height:min(600px,calc(100vh - 110px));max-height:min(600px,calc(100dvh - 110px));',
     'transform-origin:bottom ' + (isL ? 'left' : 'right') + ';',
     'transform:scale(.88) translateY(12px);opacity:0;pointer-events:none;',
     'transition:transform .24s cubic-bezier(.34,1.56,.64,1),opacity .2s ease;will-change:transform}',
@@ -200,13 +202,14 @@
     /* Header */
     '#eer-hd{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;',
     'background:' + COLOR + ';flex-shrink:0;color:#fff}',
-    '#eer-hd-l{display:flex;align-items:center;gap:10px}',
+    '#eer-hd-l{display:flex;align-items:center;gap:10px;min-width:0;flex:1}',
+    '#eer-hd-l>div:last-child{min-width:0}',
     '#eer-av{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.2);',
     'display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}',
-    '#eer-nm{font-size:14.5px;font-weight:700;line-height:1.2}',
+    '#eer-nm{font-size:14.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#eer-st{font-size:11px;opacity:.9;display:flex;align-items:center;gap:4px;margin-top:2px}',
-    '#eer-dot{width:7px;height:7px;border-radius:50%;background:#4ade80}',
-    '#eer-hd-r{display:flex;align-items:center;gap:8px}',
+    '#eer-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;flex-shrink:0}',
+    '#eer-hd-r{display:flex;align-items:center;gap:8px;flex-shrink:0;margin-left:8px}',
     '#eer-wa-btn{background:rgba(255,255,255,.2);border:none;border-radius:8px;padding:5px 8px;',
     'color:#fff;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:4px;',
     'text-decoration:none;transition:background .15s}',
@@ -224,7 +227,7 @@
 
     /* Welcome & Suggested Questions */
     '#eer-wel{padding:20px 18px 10px;text-align:center;background:#fff;flex-shrink:0;border-bottom:1px solid #f1f3f5}',
-    '#eer-wel-t{font-size:17px;font-weight:700;color:#111827;margin-bottom:4px;line-height:1.3}',
+    '#eer-wel-t{font-size:17px;font-weight:700;color:#111827;margin-bottom:4px;line-height:1.3;overflow-wrap:anywhere}',
     '#eer-wel-s{font-size:12.5px;color:#6b7280;margin-bottom:2px}',
     '#eer-qs{padding:10px 14px 6px;background:#fff;border-bottom:1px solid #f1f3f5;flex-shrink:0}',
     '.eer-q{display:flex;align-items:center;gap:9px;padding:9px 12px;',
@@ -233,15 +236,15 @@
     '.eer-q:hover{border-color:' + COLOR + ';background:#f0fdf4;transform:translateX(2px)}',
     '.eer-q-ic{width:18px;height:18px;border-radius:50%;background:' + COLOR + ';',
     'display:flex;align-items:center;justify-content:center;flex-shrink:0}',
-    '.eer-q-t{font-size:12.5px;color:#374151;font-weight:500;line-height:1.3}',
+    '.eer-q-t{font-size:12.5px;color:#374151;font-weight:500;line-height:1.3;min-width:0;overflow-wrap:anywhere}',
 
     /* Messages */
     '#eer-msgs{display:flex;flex-direction:column;gap:8px;padding:12px 14px;flex:1;min-height:20px}',
     '@keyframes eefi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
-    '.eer-m{max-width:84%;padding:10px 14px;border-radius:18px;font-size:13.5px;',
-    'line-height:1.55;animation:eefi .18s ease both;word-break:break-word;white-space:pre-wrap}',
-    '.eer-b{background:#fff;color:#1f2937;align-self:flex-start;',
-    'border-bottom-left-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.08)}',
+    '.eer-m{max-width:88%;min-width:0;padding:10px 14px;border-radius:18px;font-size:14px;',
+    'line-height:1.55;animation:eefi .18s ease both;overflow-wrap:anywhere;white-space:pre-wrap}',
+    '.eer-b{background:#fff;color:#1f2937;align-self:flex-start;border:1px solid #eef0f3;',
+    'border-bottom-left-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.06)}',
     '.eer-u{background:' + COLOR + ';color:#fff;align-self:flex-end;border-bottom-right-radius:4px}',
     '.eer-e{background:#fef2f2;color:#dc2626;align-self:flex-start;',
     'border:1px solid #fca5a5;font-size:12.5px;border-radius:12px;padding:8px 12px}',
@@ -254,7 +257,7 @@
     '.eer-pd{flex:0 0 176px;width:176px;background:#fff;border-radius:14px;overflow:hidden;',
     'box-shadow:0 1px 4px rgba(0,0,0,.1);border:1px solid #eef0f2;display:flex;flex-direction:column;',
     'scroll-snap-align:start;animation:eefi .18s ease both}',
-    '.eer-pd-i{display:block;position:relative;width:100%;height:168px;background:#f1f3f5;flex-shrink:0;text-decoration:none}',
+    '.eer-pd-i{display:block;position:relative;width:100%;height:156px;background:#f3f4f6;flex-shrink:0;text-decoration:none;overflow:hidden}',
     '.eer-pd-i img{width:100%;height:100%;object-fit:contain;background:#f3f4f6;display:block}',
     '.eer-pd-tag{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.95);color:#374151;font-size:10.5px;',
     'font-weight:600;padding:2px 7px;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.12)}',
@@ -312,8 +315,17 @@
 
     /* Mobile */
     '@media(max-width:480px){',
-    '#eer-win{width:calc(100vw - 16px);' + (isL ? 'left:-2px' : 'right:-2px') + ';',
-    'max-height:calc(100vh - 90px);bottom:70px;border-radius:16px}}'
+    '#eer{' + (isL ? 'left:14px' : 'right:14px') + ';bottom:calc(16px + env(safe-area-inset-bottom,0px))}',
+    /* Chat opens as a sheet above the bubble, as wide as the screen and never taller than it */
+    '#eer-win{position:fixed;left:8px;right:8px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));',
+    'height:min(640px,calc(100vh - 110px));height:min(640px,calc(100dvh - 110px));',
+    'max-height:none;border-radius:18px;transform-origin:bottom ' + (isL ? 'left' : 'right') + '}',
+    /* 16px stops iOS from zooming the page when the input is focused */
+    '#eer-inp{font-size:16px}',
+    '.eer-pd{flex-basis:158px;width:158px}',
+    '#eer-ft{padding-bottom:calc(7px + env(safe-area-inset-bottom,0px))}}',
+    /* Very short screens (landscape phones) */
+    '@media(max-height:500px){#eer-wel{padding:10px 14px 6px}#eer-wel-s{display:none}#eer-body{min-height:60px}#eer-win{height:auto;max-height:calc(100vh - 96px)}}'
   ].join('');
 
   /* ── 6. BOOTSTRAP WIDGET ────────────────────────────────── */
