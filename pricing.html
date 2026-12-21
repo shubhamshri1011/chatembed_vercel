@@ -17,7 +17,6 @@
   <link rel="stylesheet" href="/assets/theme.css">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js" defer></script>
   <script src="/assets/theme.js" defer></script>
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <style>
     .toggles-bar {
       display: flex;
@@ -191,7 +190,7 @@
           <i data-lucide="shield-check" style="width:12px;height:12px;"></i>
           7-Day Money-Back Guarantee
         </span>
-        <span class="badge badge-amber">Instant Indian & Global Payments</span>
+        <span class="badge badge-amber">Secure payments via Razorpay</span>
       </div>
       <h1 class="heading-xl" style="margin-bottom:16px;">Transparent, Predictable Plans</h1>
       <p class="lead" style="margin:0 auto;max-width:620px;">
@@ -206,16 +205,11 @@
       
       <!-- Currency & Billing Selectors -->
       <div class="toggles-bar">
-        <div class="toggle-pill" id="currencyToggle">
-          <button type="button" id="tgl-inr" class="active" onclick="setCurrency('INR')">₹ INR (India)</button>
-          <button type="button" id="tgl-usd" onclick="setCurrency('USD')">$ USD (Global)</button>
-        </div>
-
         <div class="toggle-pill" id="billingToggle">
           <button type="button" id="tgl-monthly" class="active" onclick="setBilling('monthly')">Monthly</button>
           <button type="button" id="tgl-yearly" onclick="setBilling('yearly')">
             <span>Yearly</span>
-            <span class="badge badge-green" style="font-size:0.65rem;padding:1px 6px;margin-left:4px;">Save 20%</span>
+            <span class="badge badge-green" style="font-size:0.65rem;padding:1px 6px;margin-left:4px;">2 months free</span>
           </button>
         </div>
       </div>
@@ -232,7 +226,7 @@
           <p style="font-size:0.85rem;color:var(--muted);margin:0;">For a single website or landing page.</p>
 
           <div class="plan-price-num" id="starter-price"><sup>₹</sup>999</div>
-          <div style="font-size:0.8rem;color:var(--muted-light);" id="starter-usd">≈ $14 USD</div>
+          <div style="font-size:0.8rem;color:var(--muted-light);" id="starter-note">billed monthly, cancel anytime</div>
           <div style="font-size:0.82rem;font-weight:500;color:var(--ink-secondary);margin-top:6px;padding-bottom:14px;border-bottom:1px solid var(--border);" id="starter-convos">
             1,000 conversations/month · 1 website
           </div>
@@ -245,8 +239,8 @@
             <li class="feat-item"><i data-lucide="check" style="width:16px;height:16px;color:var(--accent);"></i><span>EmbedEase attribution branding</span></li>
           </ul>
 
-          <button class="btn btn-secondary btn-full" onclick="openModal('starter')">
-            Get Starter Plan
+          <button class="btn btn-secondary btn-full" onclick="subscribe('starter')">
+            Subscribe to Starter
           </button>
         </div>
 
@@ -260,7 +254,7 @@
           <p style="font-size:0.85rem;color:var(--muted);margin:0;">For growing e-commerce, D2C and SaaS sites.</p>
 
           <div class="plan-price-num" id="growth-price" style="color:var(--accent);"><sup>₹</sup>2,499</div>
-          <div style="font-size:0.8rem;color:var(--muted-light);" id="growth-usd">≈ $35 USD</div>
+          <div style="font-size:0.8rem;color:var(--muted-light);" id="growth-note">billed monthly, cancel anytime</div>
           <div style="font-size:0.82rem;font-weight:500;color:var(--ink-secondary);margin-top:6px;padding-bottom:14px;border-bottom:1px solid var(--border);" id="growth-convos">
             5,000 conversations/month · 3 websites
           </div>
@@ -273,8 +267,8 @@
             <li class="feat-item"><i data-lucide="check" style="width:16px;height:16px;color:var(--accent);"></i><span>White-label: remove branding</span></li>
           </ul>
 
-          <button class="btn btn-primary btn-full" onclick="openModal('growth')">
-            Start Growth Plan
+          <button class="btn btn-primary btn-full" onclick="subscribe('growth')">
+            Subscribe to Growth
           </button>
         </div>
 
@@ -287,7 +281,7 @@
           <p style="font-size:0.85rem;color:var(--muted);margin:0;">For high-volume sites and agencies.</p>
 
           <div class="plan-price-num" id="scale-price"><sup>₹</sup>4,999</div>
-          <div style="font-size:0.8rem;color:var(--muted-light);" id="scale-usd">≈ $69 USD</div>
+          <div style="font-size:0.8rem;color:var(--muted-light);" id="scale-note">billed monthly, cancel anytime</div>
           <div style="font-size:0.82rem;font-weight:500;color:var(--ink-secondary);margin-top:6px;padding-bottom:14px;border-bottom:1px solid var(--border);" id="scale-convos">
             15,000 conversations/month · 10 websites
           </div>
@@ -300,168 +294,43 @@
             <li class="feat-item"><i data-lucide="check" style="width:16px;height:16px;color:var(--accent);"></i><span>Custom integrations on request</span></li>
           </ul>
 
-          <button class="btn btn-secondary btn-full" onclick="openModal('scale')">
-            Get Scale Plan
+          <button class="btn btn-secondary btn-full" onclick="subscribe('scale')">
+            Subscribe to Scale
           </button>
         </div>
 
       </div>
 
-      <!-- Lifetime Deal Callout -->
+      <!-- Early access -->
       <div class="lifetime-card">
         <div>
           <div style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;">
-            <span class="badge badge-amber">
-              <i data-lucide="crown" style="width:12px;height:12px;"></i>
-              Founder Lifetime Pass
-            </span>
-            
+            <span class="badge badge-amber"><i data-lucide="sparkles" style="width:12px;height:12px;"></i> Early access</span>
           </div>
-          <h2 class="heading-md" style="margin-bottom:8px;">Get Lifetime Access to EmbedEase Pro</h2>
-          <p style="color:var(--muted);font-size:0.95rem;max-width:580px;line-height:1.6;margin-bottom:16px;">
-            Pay once and receive lifetime software updates, 5,000 monthly conversations forever, all current and future integrations without recurring fees.
+          <h2 class="heading-md" style="margin-bottom:8px;">Want to be one of our first customers?</h2>
+          <p style="color:var(--muted);font-size:0.95rem;max-width:580px;line-height:1.6;margin-bottom:0;">
+            Tell us about your website using the contact form. Early users get 1 year of free AI usage and are first to get every new feature we release.
           </p>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <span class="badge" style="background:var(--bg-subtle);border:1px solid var(--border);">No monthly renewals</span>
-            <span class="badge" style="background:var(--bg-subtle);border:1px solid var(--border);">All integrations included</span>
-            <span class="badge" data-feature="whatsapp" style="background:var(--bg-subtle);border:1px solid var(--border);">WhatsApp & CRM Hub</span>
-          </div>
         </div>
-
         <div class="lt-action" style="text-align:center;min-width:200px;">
-          <div style="font-size:0.85rem;color:var(--muted-light);text-decoration:line-through;" id="lt-original">₹95,988 value</div>
-          <div class="plan-price-num" style="margin:4px 0;color:var(--amber);" id="lt-price"><sup>₹</sup>14,999</div>
-          <div style="font-size:0.75rem;color:var(--muted);margin-bottom:14px;" id="lt-note">one-time payment</div>
-          <button class="btn btn-primary" onclick="openModal('lifetime')" style="background:var(--amber);color:var(--ink);border-color:var(--amber);">
-            Claim Lifetime Deal
-          </button>
+          <a class="btn btn-primary" href="/contact" style="background:var(--amber);color:var(--ink);border-color:var(--amber);">Request early access</a>
         </div>
       </div>
 
     </div>
   </main>
 
-  <!-- Razorpay Checkout Modal -->
-  <div class="modal-overlay" id="modalOverlay">
-    <div class="modal-window">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
-        <h3 class="heading-sm" id="modalTitle">Complete Your Subscription</h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal()" style="padding:4px 8px;">✕</button>
-      </div>
-
-      <!-- Selected Plan Summary -->
-      <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;">
-        <div>
-          <div id="mpi-name" style="font-weight:700;font-size:0.95rem;color:var(--ink);">Growth Partner</div>
-          <span class="badge badge-green" id="mpi-badge" style="margin-top:4px;">Monthly</span>
-        </div>
-        <div id="mpi-price" style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700;color:var(--accent);">₹2,499</div>
-      </div>
-
-      <!-- Customer Form -->
-      <form onsubmit="event.preventDefault(); initiatePayment();" style="display:flex;flex-direction:column;gap:14px;">
-        <div class="grid grid-2" style="gap:10px;">
-          <div>
-            <label class="form-label" style="font-size:0.8rem;">First Name</label>
-            <input type="text" id="pay-fname" class="form-input" required placeholder="Alex">
-          </div>
-          <div>
-            <label class="form-label" style="font-size:0.8rem;">Last Name</label>
-            <input type="text" id="pay-lname" class="form-input" placeholder="Sharma">
-          </div>
-        </div>
-
-        <div>
-          <label class="form-label" style="font-size:0.8rem;">Work Email (for receipt & access)</label>
-          <input type="email" id="pay-email" class="form-input" required placeholder="alex@company.com">
-        </div>
-
-        <div>
-          <label class="form-label" style="font-size:0.8rem;">Mobile Number (UPI / SMS receipt)</label>
-          <input type="tel" id="pay-phone" class="form-input" required placeholder="9876543210">
-        </div>
-
-        <div>
-          <label class="form-label" style="font-size:0.8rem;">Business / Organization Name</label>
-          <input type="text" id="pay-biz" class="form-input" placeholder="Acme Media Pvt Ltd">
-        </div>
-
-        <button type="submit" id="payBtn" class="btn btn-primary btn-full" style="margin-top:6px;">
-          <span id="payBtnText">Proceed to Secure Checkout</span>
-          <span id="paySpinner" style="display:none;">Connecting to Razorpay...</span>
-        </button>
-
-        <div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:0.75rem;color:var(--muted);margin-top:4px;">
-          <i data-lucide="lock" style="width:12px;height:12px;color:var(--accent);"></i>
-          <span>256-bit encrypted via Razorpay PCI-DSS Level 1 gateway</span>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Success Modal -->
-  <div class="modal-overlay" id="successModal">
-    <div class="modal-window text-center">
-      <div style="width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
-        <i data-lucide="check" style="width:28px;height:28px;"></i>
-      </div>
-      <h3 class="heading-md" style="margin-bottom:8px;">Payment Successful!</h3>
-      <p style="font-size:0.9rem;color:var(--muted);line-height:1.5;margin-bottom:20px;" id="s-sub-text">
-        Your transaction has been verified. Welcome to EmbedEase!
-      </p>
-
-      <div id="s-details" style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;text-align:left;font-size:0.85rem;margin-bottom:24px;display:flex;flex-direction:column;gap:8px;">
-      </div>
-
-      <button class="btn btn-primary btn-full" onclick="window.location.href='/app.html'">
-        Open Console Dashboard →
-      </button>
-    </div>
-  </div>
-
-  <!-- Shared Public Footer -->
+<!-- Shared Public Footer -->
   <div data-public-footer></div>
 
   <script>
-    var RAZORPAY_KEY_ID = 'rzp_test_YourKeyHere'; // Production / Sandbox key
-
-    var PLANS = {
-      starter: {
-        name: 'Starter Plan',
-        INR: { monthly: 999, yearly: 830 },
-        USD: { monthly: 14, yearly: 11 },
-        convos: '1,000 conversations/month · 1 website'
-      },
-      growth: {
-        name: 'Growth Partner Plan',
-        INR: { monthly: 2499, yearly: 2080 },
-        USD: { monthly: 35, yearly: 29 },
-        convos: '5,000 conversations/month · 3 websites'
-      },
-      scale: {
-        name: 'Scale / Pro Plan',
-        INR: { monthly: 4999, yearly: 4160 },
-        USD: { monthly: 69, yearly: 58 },
-        convos: '15,000 conversations/month · 10 websites'
-      },
-      lifetime: {
-        name: 'Founder Lifetime Pass',
-        INR: { monthly: 14999, yearly: 14999 },
-        USD: { monthly: 179, yearly: 179 },
-        convos: '5,000 conversations/month forever · 3 websites'
-      }
+    // Display only. The real price is set on the server when the subscription is created.
+    var PRICES = {
+      starter: { monthly: 999,  yearly: 9990,  convos: '1,000 conversations/month · 1 website' },
+      growth:  { monthly: 2499, yearly: 24990, convos: '5,000 conversations/month · 3 websites' },
+      scale:   { monthly: 4999, yearly: 49990, convos: '15,000 conversations/month · 10 websites' }
     };
-
-    var currency = 'INR';
     var billing = 'monthly';
-    var activePlan = 'growth';
-
-    function setCurrency(c) {
-      currency = c;
-      document.getElementById('tgl-inr').classList.toggle('active', c === 'INR');
-      document.getElementById('tgl-usd').classList.toggle('active', c === 'USD');
-      updatePrices();
-    }
 
     function setBilling(b) {
       billing = b;
@@ -471,143 +340,23 @@
     }
 
     function updatePrices() {
-      var sym = currency === 'INR' ? '₹' : '$';
-
-      ['starter', 'growth', 'scale'].forEach(function(key) {
-        var p = PLANS[key];
-        var price = p[currency][billing];
-        var usdEq = currency === 'INR'
-          ? '≈ $' + p.USD[billing] + ' USD'
-          : '≈ ₹' + p.INR[billing].toLocaleString('en-IN') + ' INR';
-
-        document.getElementById(key + '-price').innerHTML = '<sup>' + sym + '</sup>' + price.toLocaleString('en-IN');
-        document.getElementById(key + '-usd').textContent = usdEq;
-        document.getElementById(key + '-convos').textContent = p.convos + (billing === 'yearly' ? ' · 2 months free' : '');
+      Object.keys(PRICES).forEach(function (key) {
+        var p = PRICES[key];
+        document.getElementById(key + '-price').innerHTML =
+          '<sup>₹</sup>' + p[billing].toLocaleString('en-IN') +
+          '<span style="font-size:0.9rem;font-weight:500;color:var(--muted);font-family:var(--font-sans);"> /' + (billing === 'monthly' ? 'month' : 'year') + '</span>';
+        document.getElementById(key + '-note').textContent =
+          billing === 'monthly' ? 'billed monthly, cancel anytime' : 'billed yearly (2 months free), cancel anytime';
+        document.getElementById(key + '-convos').textContent = p.convos;
       });
-
-      if (currency === 'INR') {
-        document.getElementById('lt-price').innerHTML = '<sup>₹</sup>14,999';
-        document.getElementById('lt-original').textContent = '₹95,988 value (yearly plan × 1yr)';
-      } else {
-        document.getElementById('lt-price').innerHTML = '<sup>$</sup>179';
-        document.getElementById('lt-original').textContent = '$1,188 value (yearly plan × 1yr)';
-      }
     }
 
-    function openModal(planKey) {
-      activePlan = planKey;
-      var p = PLANS[planKey];
-      var isLT = planKey === 'lifetime';
-      var price = isLT
-        ? (currency === 'INR' ? 14999 : 179)
-        : p[currency][billing];
-      var sym = currency === 'INR' ? '₹' : '$';
-
-      document.getElementById('mpi-name').textContent = p.name;
-      document.getElementById('mpi-price').textContent = sym + price.toLocaleString('en-IN') + (isLT ? ' one-time' : (billing === 'monthly' ? '/mo' : '/yr'));
-      document.getElementById('mpi-badge').textContent = isLT ? '⚡ Lifetime Pass' : (billing === 'monthly' ? 'Monthly' : 'Yearly −20%');
-
-      document.getElementById('modalOverlay').classList.add('open');
+    // Checkout happens inside the dashboard so the payment is tied to the signed-in account.
+    function subscribe(plan) {
+      window.location.href = '/app?plan=' + encodeURIComponent(plan) + '&billing=' + encodeURIComponent(billing);
     }
 
-    function closeModal() {
-      document.getElementById('modalOverlay').classList.remove('open');
-    }
-
-    function initiatePayment() {
-      var fname = document.getElementById('pay-fname').value.trim();
-      var email = document.getElementById('pay-email').value.trim();
-      var phone = document.getElementById('pay-phone').value.trim().replace(/\D/g, '');
-
-      if (!fname) { alert('Please enter your full name'); return; }
-      if (!email || !email.includes('@')) { alert('Please enter a valid email address'); return; }
-      if (!phone || phone.length < 10) { alert('Please enter a valid 10-digit mobile number'); return; }
-
-      var isLT = activePlan === 'lifetime';
-      var p = PLANS[activePlan];
-      var price = isLT
-        ? (currency === 'INR' ? 14999 : 179)
-        : p[currency][billing];
-
-      var amountInSmallestUnit = price * 100;
-      var currencyCode = currency === 'INR' ? 'INR' : 'USD';
-
-      var btn = document.getElementById('payBtn');
-      btn.disabled = true;
-      document.getElementById('payBtnText').style.display = 'none';
-      document.getElementById('paySpinner').style.display = 'inline';
-
-      var options = {
-        key: RAZORPAY_KEY_ID,
-        amount: amountInSmallestUnit,
-        currency: currencyCode,
-        name: 'EmbedEase',
-        description: p.name + (isLT ? ' — Lifetime' : (billing === 'monthly' ? ' — Monthly' : ' — Yearly')),
-        image: 'https://embedease.in/assets/embedease-logo.png',
-        prefill: {
-          name: fname + ' ' + (document.getElementById('pay-lname').value || ''),
-          email: email,
-          contact: phone
-        },
-        notes: {
-          plan: activePlan,
-          billing: isLT ? 'lifetime' : billing,
-          business: document.getElementById('pay-biz').value || ''
-        },
-        theme: { color: '#0E6B4D' },
-        modal: {
-          ondismiss: function() {
-            btn.disabled = false;
-            document.getElementById('payBtnText').style.display = 'inline';
-            document.getElementById('paySpinner').style.display = 'none';
-          }
-        },
-        handler: function(response) {
-          closeModal();
-          showSuccess({
-            name: fname,
-            email: email,
-            plan: p.name,
-            amount: (currency === 'INR' ? '₹' : '$') + price.toLocaleString('en-IN'),
-            paymentId: response.razorpay_payment_id,
-            billing: isLT ? 'Lifetime Pass' : (billing === 'monthly' ? 'Monthly' : 'Yearly')
-          });
-        }
-      };
-
-      try {
-        var rzp = new Razorpay(options);
-        rzp.on('payment.failed', function(resp) {
-          alert('Payment was not completed: ' + resp.error.description);
-          btn.disabled = false;
-          document.getElementById('payBtnText').style.display = 'inline';
-          document.getElementById('paySpinner').style.display = 'none';
-        });
-        rzp.open();
-      } catch (e) {
-        alert('Could not initialize Razorpay checkout. Please check configuration. ' + e.message);
-        btn.disabled = false;
-        document.getElementById('payBtnText').style.display = 'inline';
-        document.getElementById('paySpinner').style.display = 'none';
-      }
-    }
-
-    function showSuccess(data) {
-      document.getElementById('s-sub-text').textContent =
-        'Welcome ' + data.name + '! Your EmbedEase account has been provisioned. Access credentials sent to ' + data.email;
-
-      document.getElementById('s-details').innerHTML =
-        '<div style="display:flex;justify-content:space-between;"><span>Plan:</span><strong>' + data.plan + '</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;"><span>Amount:</span><strong>' + data.amount + '</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;"><span>Billing:</span><strong>' + data.billing + '</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;"><span>Payment ID:</span><code>' + data.paymentId + '</code></div>';
-
-      document.getElementById('successModal').classList.add('open');
-    }
-
-    window.addEventListener('DOMContentLoaded', function() {
-      updatePrices();
-    });
+    window.addEventListener('DOMContentLoaded', updatePrices);
   </script>
 
 </body>

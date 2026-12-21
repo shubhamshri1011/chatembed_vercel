@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EmbedEase — Dashboard</title>
 <script src="/assets/config.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
   <link rel="stylesheet" href="/assets/theme.css">
 <!-- Supabase SDK -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -452,7 +453,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
     <!-- Step 1 -->
     <div id="step1">
       <div class="auth-title">Create account</div>
-      <div class="auth-sub">Free 14-day trial — no card needed</div>
+      <div class="auth-sub">Start free — no card needed</div>
       <button class="auth-btn google" onclick="googleLogin()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" style="vertical-align:middle;margin-right:10px;flex-shrink:0"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
       <div class="divider">or use email</div>
       <div class="err-msg" id="s1Err"></div>
@@ -493,15 +494,9 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 
     <!-- Step 3 -->
     <div id="step3" style="display:none">
-      <div class="auth-title">Choose plan</div>
-      <div class="auth-sub">Start free — upgrade anytime. 40% off first 3 months!</div>
+      <div class="auth-title">Start free</div>
+      <div class="auth-sub">Your free plan includes 100 conversations. Upgrade anytime from Billing.</div>
       <div class="err-msg" id="s3Err"></div>
-      <div class="plan-grid">
-        <div class="plan-opt sel" data-plan="free_trial" onclick="selPlan(this)"><div class="po-name">🆓 Free Trial</div><div class="po-price">14 days</div></div>
-        <div class="plan-opt" data-plan="starter" onclick="selPlan(this)"><div class="po-name">🚀 Starter</div><div class="po-price">₹2,499/mo</div></div>
-        <div class="plan-opt" data-plan="growth" onclick="selPlan(this)"><div class="po-name">📈 Growth</div><div class="po-price">₹7,999/mo</div></div>
-        <div class="plan-opt" data-plan="scale" onclick="selPlan(this)"><div class="po-name">🏢 Scale</div><div class="po-price">₹24,999/mo</div></div>
-      </div>
       <button class="auth-btn" id="s3Btn" onclick="completeSignup()">
         <span id="s3Txt">Create Account →</span><div class="spinner" id="s3Sp"></div>
       </button>
@@ -886,11 +881,15 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
           <div class="card">
             <div class="card-head"><div class="card-title">Current Plan</div></div>
             <div class="card-body">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
-                <div><div style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:700" id="bill-plan">Free Trial</div><div style="color:var(--muted);font-size:.82rem;margin-top:.2rem" id="bill-price">14 days remaining</div></div>
-                <div style="background:rgba(79,142,247,0.12);color:var(--brand);font-size:.75rem;font-weight:500;padding:.3rem .75rem;border-radius:6px">Active</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;gap:.75rem">
+                <div>
+                  <div style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:700" id="bill-plan">Free</div>
+                  <div style="color:var(--muted);font-size:.82rem;margin-top:.2rem" id="bill-price">100 conversations included</div>
+                </div>
+                <div id="bill-status" style="background:rgba(14,107,77,0.12);color:var(--brand);font-size:.75rem;font-weight:600;padding:.3rem .75rem;border-radius:6px">Active</div>
               </div>
-              <button class="save-btn" style="background:transparent;border:1px solid var(--border);color:var(--text)" onclick="window.open('pricing.html')">Upgrade Plan →</button>
+              <div style="font-size:.8rem;color:var(--muted);margin-bottom:.9rem" id="bill-renew"></div>
+              <button class="save-btn" id="bill-cancel-btn" style="display:none;background:transparent;border:1px solid var(--border);color:var(--text)" onclick="cancelSubscription()">Cancel autopay</button>
             </div>
           </div>
           <div class="card">
@@ -898,7 +897,20 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
             <div class="card-body">
               <div class="usage-bar" style="height:10px;margin-bottom:.6rem"><div class="usage-fill" id="bill-usage-fill" style="width:0%"></div></div>
               <div style="font-size:.88rem;font-weight:500;margin-bottom:.3rem" id="bill-usage-text">0 / 100 conversations</div>
-              <div style="font-size:.78rem;color:var(--muted)">Resets monthly</div>
+              <div style="font-size:.78rem;color:var(--muted)">Resets with every paid billing cycle</div>
+            </div>
+          </div>
+          <div class="card full">
+            <div class="card-head">
+              <div class="card-title">Choose a plan</div>
+              <div style="display:flex;gap:.4rem">
+                <button class="tb-btn primary" id="bc-monthly" onclick="setBillingCycle('monthly')">Monthly</button>
+                <button class="tb-btn" id="bc-yearly" onclick="setBillingCycle('yearly')">Yearly (2 months free)</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem" id="planCards"></div>
+              <div style="font-size:.76rem;color:var(--muted);margin-top:.9rem">Autopay through Razorpay (UPI, card or netbanking mandate). You can cancel anytime and keep your plan until the period ends. Prices in INR.</div>
             </div>
           </div>
           <div class="card full">
@@ -1174,7 +1186,6 @@ let userAdSpend    = [];
 let userPayments   = [];
 let leadsViewMode  = 'kanban';
 let activeLeadItem = null;
-let selectedPlan   = 'free_trial';
 let signupData     = {};
 let currentStep    = 1;
 try {
@@ -1347,14 +1358,6 @@ function nextStep(n) {
   }
 }
 
-function selPlan(el) {
-  document.querySelectorAll('.plan-opt').forEach(p => p.classList.remove('sel'));
-  el.classList.add('sel');
-  selectedPlan = el.dataset.plan;
-  document.getElementById('s3Txt').textContent =
-    selectedPlan === 'free_trial' ? 'Start Free Trial →' : 'Create Account & Pay →';
-}
-
 async function completeSignup() {
   setBtn('s3Btn','s3Sp','s3Txt', true);
   const refCode = (localStorage.getItem('embedease_ref') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
@@ -1367,7 +1370,6 @@ async function completeSignup() {
         business_name : signupData.business,
         website_url   : signupData.url,
         industry      : signupData.industry,
-        plan          : selectedPlan,
         ref           : refCode || null,
       }
     }
@@ -1383,8 +1385,6 @@ async function completeSignup() {
       business_name : signupData.business,
       website_url   : signupData.url,
       industry      : signupData.industry,
-      plan          : selectedPlan,
-      convos_limit  : selectedPlan === 'free_trial' ? 100 : selectedPlan === 'starter' ? 500 : selectedPlan === 'growth' ? 2500 : 10000,
     });
     currentUser = data.user;
   }
@@ -1396,10 +1396,6 @@ async function completeSignup() {
     return;
   }
 
-  if(selectedPlan !== 'free_trial') {
-    window.location.href = 'pricing.html';
-    return;
-  }
   await loadProfile();
   launchDash();
 }
@@ -1430,8 +1426,7 @@ async function loadProfile() {
   if(data){currentProfile=data;return;}
   const{data:np}=await sb.from('profiles').insert({
     id:currentUser.id,
-    full_name:currentUser.user_metadata?.full_name||'',
-    plan:'free_trial',convos_used:0,convos_limit:100
+    full_name:currentUser.user_metadata?.full_name||''
   }).select().single();
   currentProfile=np;
 }
@@ -1938,21 +1933,184 @@ function renderPayments() {
     <div class="bill-row">
       <span>${new Date(p.paid_at).toLocaleDateString('en-IN')}</span>
       <span style="color:var(--muted)">${p.plan} — ${p.billing_type}</span>
-      <span>${p.currency==='INR'?'₹':'$'}${(p.amount/100).toLocaleString()}</span>
-      <span class="paid-tag">Paid</span>
+      <span>₹${Number(p.amount).toLocaleString('en-IN')}</span>
+      <span class="paid-tag">${p.status==='refunded'?'Refunded':'Paid'}</span>
     </div>`).join('');
+}
+
+/* ═══════════════════════════════════════════════════════
+   BILLING (Razorpay autopay)
+═══════════════════════════════════════════════════════ */
+const PLAN_META = {
+  free_trial: { label: 'Free', bots: 1, limit: 100 },
+  starter: { label: 'Starter', bots: 1, limit: 1000, monthly: 999,  yearly: 9990 },
+  growth:  { label: 'Growth',  bots: 3, limit: 5000, monthly: 2499, yearly: 24990 },
+  scale:   { label: 'Scale',   bots: 10, limit: 15000, monthly: 4999, yearly: 49990 }
+};
+const PLAN_GRACE_MS = 2 * 24 * 60 * 60 * 1000;
+let billingCycle = 'monthly';
+
+function effectivePlan() {
+  const p = currentProfile;
+  if (!p || !PLAN_META[p.plan]) return 'free_trial';
+  if (p.plan !== 'free_trial' && p.plan_expires_at && new Date(p.plan_expires_at).getTime() < Date.now()) return 'free_trial';
+  return p.plan;
+}
+function planMeta() { return PLAN_META[effectivePlan()]; }
+function effectiveLimit() { return effectivePlan() === 'free_trial' ? Math.min(currentProfile?.convos_limit || 100, 100) : (currentProfile?.convos_limit || planMeta().limit); }
+function paidUntil() { return currentProfile?.plan_expires_at ? new Date(new Date(currentProfile.plan_expires_at).getTime() - PLAN_GRACE_MS) : null; }
+const inr = n => '₹' + Number(n).toLocaleString('en-IN');
+const fmtDate = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function setBillingCycle(c) {
+  billingCycle = c;
+  document.getElementById('bc-monthly').classList.toggle('primary', c === 'monthly');
+  document.getElementById('bc-yearly').classList.toggle('primary', c === 'yearly');
+  renderPlanCards();
+}
+
+function renderPlanCards() {
+  const el = document.getElementById('planCards');
+  if (!el) return;
+  const cur = effectivePlan();
+  const hasActiveSub = !!currentProfile?.razorpay_subscription_id && cur !== 'free_trial';
+  el.innerHTML = ['starter', 'growth', 'scale'].map(k => {
+    const m = PLAN_META[k];
+    const isCur = cur === k;
+    const label = isCur ? 'Current plan' : (hasActiveSub ? 'Cancel current plan first' : 'Subscribe');
+    const disabled = isCur || hasActiveSub;
+    return `<div style="border:1px solid ${k === 'growth' ? 'var(--brand)' : 'var(--border)'};border-radius:12px;padding:1rem">
+      <div style="font-weight:700">${m.label}</div>
+      <div style="font-family:'Fraunces',serif;font-size:1.6rem;font-weight:700;margin:.3rem 0">${inr(m[billingCycle])}<span style="font-size:.8rem;font-weight:500;color:var(--muted)"> /${billingCycle === 'monthly' ? 'month' : 'year'}</span></div>
+      <div style="font-size:.8rem;color:var(--muted);margin-bottom:.8rem">${m.limit.toLocaleString('en-IN')} conversations / cycle<br>${m.bots} website${m.bots > 1 ? 's' : ''}</div>
+      <button class="save-btn" style="width:100%;${disabled ? 'opacity:.55;cursor:default' : ''}" ${disabled ? 'disabled' : ''} onclick="startCheckout('${k}','${billingCycle}', this)">${label}</button>
+    </div>`;
+  }).join('');
+}
+
+function renderBilling() {
+  const cur = effectivePlan(), m = PLAN_META[cur], p = currentProfile || {};
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  set('bill-plan', m.label);
+  const until = paidUntil();
+  const sub = !!p.razorpay_subscription_id && cur !== 'free_trial';
+  const st = document.getElementById('bill-status');
+  if (cur === 'free_trial') {
+    set('bill-price', p.plan !== 'free_trial' ? 'Your paid plan has ended. Subscribe to continue.' : '100 conversations included');
+    set('bill-renew', p.plan_status === 'payment_failed' ? 'Your last autopay failed, so the plan was paused.' : '');
+    if (st) { st.textContent = 'Free'; st.style.background = 'var(--surface2)'; st.style.color = 'var(--muted)'; }
+  } else {
+    set('bill-price', inr(m[p.billing_cycle === 'yearly' ? 'yearly' : 'monthly']) + ' / ' + (p.billing_cycle === 'yearly' ? 'year' : 'month'));
+    if (p.cancel_at_period_end) {
+      set('bill-renew', until ? 'Autopay cancelled. Your plan stays active until ' + fmtDate(until) + '.' : 'Autopay cancelled.');
+      if (st) { st.textContent = 'Cancelling'; st.style.background = 'rgba(224,165,38,0.18)'; st.style.color = 'var(--brand2)'; }
+    } else {
+      set('bill-renew', until ? 'Next renewal around ' + fmtDate(until) + ' (autopay).' : '');
+      if (st) { st.textContent = 'Active'; st.style.background = 'rgba(14,107,77,0.12)'; st.style.color = 'var(--brand)'; }
+    }
+  }
+  const cb = document.getElementById('bill-cancel-btn');
+  if (cb) cb.style.display = (sub && !p.cancel_at_period_end) ? 'inline-block' : 'none';
+  renderPlanCards();
+}
+
+async function authedFn(name, body) {
+  const session = (await sb.auth.getSession())?.data?.session;
+  if (!session) throw new Error('Please sign in first');
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token, 'apikey': SUPABASE_KEY },
+    body: JSON.stringify(body || {})
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+async function startCheckout(plan, billing, btn) {
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Please wait...'; }
+  try {
+    const d = await authedFn('create-subscription', { plan, billing });
+    if (typeof Razorpay === 'undefined') throw new Error('Payment window could not load. Please refresh and try again.');
+    const rzp = new Razorpay({
+      key: d.key_id,
+      subscription_id: d.subscription_id,
+      name: 'EmbedEase',
+      description: d.plan_name + ' plan (' + d.billing + ' autopay)',
+      prefill: { email: d.email, name: currentProfile?.full_name || '' },
+      theme: { color: '#0E6B4D' },
+      modal: { ondismiss: () => { if (btn) { btn.disabled = false; btn.textContent = old; } } },
+      handler: () => waitForActivation(plan)
+    });
+    rzp.on('payment.failed', r => showToast(r?.error?.description || 'Payment failed. Please try again.', 'error'));
+    rzp.open();
+  } catch (e) {
+    showToast(e.message, 'error');
+    if (btn) { btn.disabled = false; btn.textContent = old; }
+  }
+}
+
+async function waitForActivation(plan) {
+  showToast('Payment received. Activating your plan...');
+  for (let i = 0; i < 15; i++) {
+    await new Promise(r => setTimeout(r, 2500));
+    await loadProfile();
+    if (currentProfile?.plan === plan) {
+      showToast('Your ' + PLAN_META[plan].label + ' plan is active!');
+      updateMetrics(); launchDashLabels();
+      loadPayments().then(() => renderPayments());
+      return;
+    }
+  }
+  showToast('Payment received. Your plan will activate within a minute. Refresh the page shortly.');
+}
+
+function launchDashLabels() {
+  const b = document.getElementById('planBadge');
+  if (b) b.textContent = planMeta().label + ' Plan';
+}
+
+async function cancelSubscription() {
+  if (!confirm('Cancel autopay? You keep your plan until the end of the period you already paid for.')) return;
+  try {
+    await authedFn('cancel-subscription', {});
+    await loadProfile();
+    renderBilling();
+    showToast('Autopay cancelled');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+/* Deep link from the pricing page: /app?plan=growth&billing=monthly */
+try {
+  const qp = new URLSearchParams(location.search);
+  const pl = qp.get('plan'), bl = qp.get('billing');
+  if (pl && ['starter', 'growth', 'scale'].includes(pl)) {
+    sessionStorage.setItem('embedease_plan_intent', JSON.stringify({ plan: pl, billing: bl === 'yearly' ? 'yearly' : 'monthly' }));
+  }
+} catch (e) {}
+function consumePlanIntent() {
+  try {
+    const raw = sessionStorage.getItem('embedease_plan_intent');
+    if (!raw) return;
+    sessionStorage.removeItem('embedease_plan_intent');
+    const it = JSON.parse(raw);
+    setBillingCycle(it.billing);
+    goPage('billing', document.querySelector('[onclick*="goPage(\'billing\'"]'));
+    if (!currentProfile?.razorpay_subscription_id) startCheckout(it.plan, it.billing, null);
+  } catch (e) {}
 }
 
 function updateMetrics() {
   const activeBots = userBots.filter(b => b.status==='live').length;
   const totalConvos= userBots.reduce((s,b) => s+(b.convos_count||0), 0);
-  const limit      = currentProfile?.convos_limit || 100;
+  const limit      = effectiveLimit();
   const pct        = Math.min(Math.round((totalConvos/limit)*100), 100);
 
   document.getElementById('m-convos').textContent = totalConvos.toLocaleString();
   document.getElementById('m-leads').textContent  = userLeads.length;
   document.getElementById('m-bots').textContent   = activeBots;
-  document.getElementById('m-bots-ch').textContent= `of ${currentProfile?.convos_limit>500?3:1} allowed`;
+  document.getElementById('m-bots-ch').textContent= `of ${planMeta().bots} allowed`;
   document.getElementById('qa-bots-txt').textContent  = `${activeBots} active`;
   document.getElementById('qa-leads-txt').textContent = `${userLeads.length} captured`;
 
@@ -1962,8 +2120,7 @@ function updateMetrics() {
 
   document.getElementById('bill-usage-fill').style.width = pct + '%';
   document.getElementById('bill-usage-text').textContent = `${totalConvos} / ${limit} conversations`;
-  document.getElementById('bill-plan').textContent  = currentProfile?.plan || 'Free Trial';
-  document.getElementById('bill-price').textContent = currentProfile?.plan === 'free_trial' ? 'Trial active' : 'Active subscription';
+  renderBilling();
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1976,7 +2133,7 @@ function launchDash() {
   const name     = currentProfile?.full_name || currentUser?.user_metadata?.full_name || currentUser?.email || 'User';
   const email    = currentUser?.email || '';
   const initials = name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase() || 'U';
-  const plan     = currentProfile?.plan || 'free_trial';
+  const plan     = effectivePlan();
 
   document.getElementById('uName').textContent      = name;
   document.getElementById('uEmail').textContent     = email;
@@ -1994,7 +2151,7 @@ function launchDash() {
   initChart();
   Promise.all([loadBots(), loadLeads(), loadCampaigns(), loadAdSpend(), loadPayments()])
     .catch(e => console.warn('Load error', e))
-    .then(() => loadAnalyticsData())
+    .then(() => { consumePlanIntent(); return loadAnalyticsData(); })
     .catch(e => console.warn('Analytics error', e));
 }
 
@@ -2306,7 +2463,7 @@ let bmCurrentStep = 1;
 let newBotId = null;
 
 function openBotModal() {
-  const maxBots = currentProfile?.plan==='starter'?3:currentProfile?.plan==='growth'?10:1;
+  const maxBots = planMeta().bots;
   if(userBots.length>=maxBots){showToast('Free plan: max '+maxBots+' bot. Upgrade!','error');return;}
   bmCurrentStep = 1;
   newBotId = null;
@@ -2325,8 +2482,8 @@ function openBotModal() {
   document.getElementById('bm3Err').style.display = 'none';
 
   /* Branding lock — free trial users cannot remove branding */
-  const plan = currentProfile?.plan || 'free_trial';
-  const isPaid = ['starter','growth','scale','lifetime'].includes(plan);
+  const plan = effectivePlan();
+  const isPaid = ['starter','growth','scale'].includes(plan);
   const brandingInp = document.getElementById('bm-branding');
   const brandingNote = document.getElementById('bm-branding-note');
   if(isPaid) {
@@ -3330,7 +3487,7 @@ async function loadAdminUsers() {
     adminAllUsers.forEach(u => {
       if (u.plan === 'starter') mrr += 999;
       else if (u.plan === 'growth') mrr += 2499;
-      else if (u.plan === 'agency') mrr += 4999;
+      else if (u.plan === 'scale') mrr += 4999;
     });
     document.getElementById('adm-mrr').textContent = '₹' + mrr.toLocaleString();
   } catch(e) {
