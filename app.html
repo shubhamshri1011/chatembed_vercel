@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta name="robots" content="noindex, nofollow">
@@ -208,6 +208,10 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 .prod-sum{font-size:.88rem;margin:.9rem 0 .4rem}
 .prod-warn{font-size:.78rem;color:var(--muted);line-height:1.6}
 .prod-err{color:#b91c1c;font-size:.85rem;margin-top:.9rem}
+.prod-act{background:transparent;border:1px solid var(--border);color:var(--text);padding:.3rem .7rem;border-radius:7px;font-family:'DM Sans',sans-serif;font-size:.78rem;cursor:pointer;margin-left:.3rem}
+.prod-act:hover{border-color:var(--brand);color:var(--brand)}
+.prod-act.del{color:#b91c1c}
+.prod-act.del:hover{border-color:#b91c1c;color:#b91c1c}
 .prod-img{width:36px;height:36px;border-radius:6px;object-fit:cover;background:var(--surface2);border:1px solid var(--border);display:block}
 .empty-state{text-align:center;padding:3rem 1rem;color:var(--muted)}
 .empty-state .e-icon{font-size:2rem;margin-bottom:.75rem}
@@ -399,6 +403,11 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 .bm-success-icon{font-size:2.5rem;text-align:center;margin-bottom:.75rem}
 .bm-err{background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);border-radius:8px;padding:.55rem .85rem;font-size:.8rem;color:var(--danger);margin-bottom:.85rem;display:none}
 </style>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#0E6B4D">
 </head>
 <body>
 
@@ -671,13 +680,14 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
               <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem">Catalog <span id="prodCount" class="prod-note"></span></div>
               <div class="prod-actions" style="margin:0">
                 <input type="text" id="prodSearch" class="f-input" placeholder="Search by name…" style="width:220px;padding:.45rem .8rem" oninput="prodSearchDebounced()">
+                <button class="tb-btn primary" type="button" onclick="prodOpenEdit(null)">+ Add product</button>
                 <button class="tb-btn" type="button" style="color:#b91c1c" onclick="prodDeleteAll()">Delete all products</button>
               </div>
             </div>
             <div class="tbl-wrap">
               <table class="tbl">
-                <thead><tr><th></th><th>Product</th><th>Price</th><th>Stock</th><th>Colours</th><th>Sizes</th></tr></thead>
-                <tbody id="prodBody"><tr><td colspan="6"><div class="empty-state" style="padding:2rem"><div class="e-icon">📦</div><div class="e-title">No products yet</div><div class="e-sub">Upload a CSV or Excel file above</div></div></td></tr></tbody>
+                <thead><tr><th></th><th>Product</th><th>Price</th><th>Stock</th><th>Colours</th><th>Sizes</th><th style="text-align:right">Actions</th></tr></thead>
+                <tbody id="prodBody"><tr><td colspan="7"><div class="empty-state" style="padding:2rem"><div class="e-icon">📦</div><div class="e-title">No products yet</div><div class="e-sub">Upload a CSV or Excel file above</div></div></td></tr></tbody>
               </table>
             </div>
           </div>
@@ -3593,6 +3603,8 @@ const PROD_COLS = {
 let prodParsed = null;
 let prodSearchTimer = null;
 let prodSheetJSPromise = null;
+let prodRows = {};
+let prodEditId = null;
 
 function prodBot() {
   const id = document.getElementById('prodBotSel')?.value;
@@ -3656,14 +3668,14 @@ async function prodLoadList() {
   const body = document.getElementById('prodBody');
   const cnt  = document.getElementById('prodCount');
   let query = sb.from('products')
-    .select('sku,name,price,currency,stock,colors,sizes,image_url', { count: 'exact' })
+    .select('id,sku,name,description,category,brand,price,compare_at_price,currency,stock,colors,sizes,variants,image_url,product_url,is_active', { count: 'exact' })
     .eq('bot_id', bot.id).order('created_at', { ascending: false }).limit(50);
   if(q) query = query.ilike('name', '%' + q + '%');
   const { data, error, count } = await query;
   if(bot.id !== document.getElementById('prodBotSel')?.value) return;
   if(error) {
     const missing = /products/.test(error.message) && /schema cache|does not exist/.test(error.message);
-    body.innerHTML = '<tr><td colspan="6" class="prod-err" style="padding:1rem">' +
+    body.innerHTML = '<tr><td colspan="7" class="prod-err" style="padding:1rem">' +
       escapeHtml(missing ? 'The products table is missing. Run the products SQL in Supabase first.' : error.message) + '</td></tr>';
     cnt.textContent = '';
     return;
@@ -3671,11 +3683,12 @@ async function prodLoadList() {
   const total = count || 0;
   cnt.textContent = '· ' + total + (total === 1 ? ' product' : ' products') + (q ? ' match' : '') + (total > 50 ? ' (showing 50)' : '');
   if(!data || !data.length) {
-    body.innerHTML = '<tr><td colspan="6"><div class="empty-state" style="padding:2rem"><div class="e-icon">📦</div><div class="e-title">' +
+    body.innerHTML = '<tr><td colspan="7"><div class="empty-state" style="padding:2rem"><div class="e-icon">📦</div><div class="e-title">' +
       (q ? 'No products match' : 'No products yet') + '</div><div class="e-sub">' +
       (q ? 'Try a different search' : 'Upload a CSV or Excel file above') + '</div></div></td></tr>';
     return;
   }
+  prodRows = {}; data.forEach(p => { prodRows[p.id] = p; });
   body.innerHTML = data.map(p => {
     const img = /^https?:\/\//i.test(p.image_url || '')
       ? '<img class="prod-img" loading="lazy" referrerpolicy="no-referrer" alt="" src="' + escapeHtml(p.image_url) + '">'
@@ -3687,8 +3700,90 @@ async function prodLoadList() {
       '<td>' + escapeHtml(prodMoney(p)) + '</td>' +
       '<td>' + escapeHtml(stock) + '</td>' +
       '<td>' + escapeHtml((p.colors || []).join(', ') || '—') + '</td>' +
-      '<td>' + escapeHtml((p.sizes || []).join(', ') || '—') + '</td></tr>';
+      '<td>' + escapeHtml((p.sizes || []).join(', ') || '—') + '</td>' +
+      '<td style="text-align:right;white-space:nowrap"><button class="prod-act" type="button" onclick="prodOpenEdit(\'' + p.id + '\')">Edit</button>' +
+      '<button class="prod-act del" type="button" onclick="prodDeleteOne(\'' + p.id + '\')">Delete</button></td></tr>';
   }).join('');
+}
+
+
+/* ── edit / add / delete one product ── */
+function prodOpenEdit(id) {
+  const bot = prodBot();
+  if(!bot) return;
+  const p = id ? prodRows[id] : null;
+  prodEditId = id || null;
+  const set = (k, v) => { document.getElementById('pe-' + k).value = (v === null || v === undefined) ? '' : v; };
+  document.getElementById('peTitle').textContent = p ? 'Edit product' : 'Add product';
+  document.getElementById('peErr').textContent = '';
+  set('name', p?.name); set('sku', (p?.sku && p.sku.indexOf('auto:') !== 0) ? p.sku : '');
+  set('description', p?.description); set('category', p?.category); set('brand', p?.brand);
+  set('price', p?.price); set('mrp', p?.compare_at_price);
+  set('stock', p?.stock); set('image', p?.image_url); set('url', p?.product_url);
+  set('sizes', (p?.sizes || []).join(', ')); set('colors', (p?.colors || []).join(', '));
+  document.getElementById('pe-active').checked = p ? p.is_active !== false : true;
+  document.getElementById('peModal').classList.add('open');
+  setTimeout(() => document.getElementById('pe-name').focus(), 50);
+}
+function prodCloseEdit() { document.getElementById('peModal').classList.remove('open'); prodEditId = null; }
+
+async function prodSaveEdit() {
+  const bot = prodBot();
+  const err = document.getElementById('peErr');
+  const btn = document.getElementById('peSaveBtn');
+  const v = k => document.getElementById('pe-' + k).value.trim();
+  if(!bot) return;
+  const name = v('name').slice(0, 200);
+  if(!name) { err.textContent = 'Product name is required.'; return; }
+  const priceRaw = v('price'), mrpRaw = v('mrp'), stockRaw = v('stock');
+  let price = priceRaw === '' ? null : prodNum(priceRaw);
+  let mrp = mrpRaw === '' ? null : prodNum(mrpRaw);
+  if(priceRaw !== '' && price === null) { err.textContent = 'Price must be a number.'; return; }
+  if(mrpRaw !== '' && mrp === null) { err.textContent = 'MRP must be a number.'; return; }
+  if(mrp !== null && price !== null && mrp <= price) mrp = null; // MRP only shown when higher than price
+  let stock = null;
+  if(stockRaw !== '') { stock = prodStock(stockRaw); if(stock === null && !/^(in stock|yes|true|y|available)$/i.test(stockRaw)) { err.textContent = 'Stock must be a number.'; return; } }
+  const image = v('image'), url = v('url');
+  if(image && !/^https?:\/\//i.test(image)) { err.textContent = 'Image link must start with http:// or https://'; return; }
+  if(url && !/^https?:\/\//i.test(url)) { err.textContent = 'Product link must start with http:// or https://'; return; }
+  const sizes = prodList(v('sizes'), 'upper'), colors = prodList(v('colors'), 'lower');
+  const old = prodEditId ? prodRows[prodEditId] : null;
+  const same = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
+  const row = {
+    name, description: v('description').slice(0, 2000) || null, category: v('category').slice(0, 100) || null,
+    brand: v('brand').slice(0, 100) || null, price, compare_at_price: mrp, image_url: image || null, product_url: url || null,
+    sizes, colors, stock, is_active: document.getElementById('pe-active').checked,
+    updated_at: new Date().toISOString()
+  };
+  if(old && !(same(old.sizes, sizes) && same(old.colors, colors))) row.variants = []; // old per-size rows no longer match
+  btn.disabled = true; btn.textContent = 'Saving...'; err.textContent = '';
+  try {
+    let res;
+    if(old) {
+      const sku = v('sku').slice(0, 100);
+      if(sku && sku !== old.sku) row.sku = sku;
+      res = await sb.from('products').update(row).eq('id', old.id).eq('bot_id', bot.id);
+    } else {
+      row.bot_id = bot.id; row.currency = 'INR'; row.variants = [];
+      row.sku = v('sku').slice(0, 100) || ('auto:' + prodSlug(name) + '-' + Date.now().toString(36));
+      res = await sb.from('products').insert(row);
+    }
+    if(res.error) throw new Error(/duplicate|unique/i.test(res.error.message) ? 'Another product already uses this SKU.' : res.error.message);
+    prodCloseEdit();
+    showToast(old ? 'Product updated' : 'Product added');
+    prodLoadList();
+  } catch(e) { err.textContent = e.message; }
+  btn.disabled = false; btn.textContent = 'Save product';
+}
+
+async function prodDeleteOne(id) {
+  const bot = prodBot(), p = prodRows[id];
+  if(!bot || !p) return;
+  if(!confirm('Delete "' + p.name + '"? This cannot be undone.')) return;
+  const { error } = await sb.from('products').delete().eq('id', id).eq('bot_id', bot.id);
+  if(error) { showToast(error.message, 'error'); return; }
+  showToast('Product deleted');
+  prodLoadList();
 }
 
 /* ── file reading ── */
@@ -3952,6 +4047,44 @@ function prodDownloadSample() {
 /* Boot */
 init();
 </script>
+
+<!-- EDIT / ADD PRODUCT MODAL -->
+<div class="bot-modal" id="peModal" onclick="if(event.target===this)prodCloseEdit()">
+  <div class="bot-modal-card" style="max-width:600px">
+    <div class="bm-header">
+      <div class="bm-title" id="peTitle">Edit product</div>
+      <button class="bm-close" type="button" onclick="prodCloseEdit()">×</button>
+    </div>
+    <div class="bm-body">
+      <div class="prod-err" id="peErr" style="margin:0 0 .8rem"></div>
+      <div class="bm-field"><label>Product name *</label><input class="bm-input" id="pe-name" maxlength="200"></div>
+      <div class="bm-row">
+        <div class="bm-field"><label>Price (₹)</label><input class="bm-input" id="pe-price" inputmode="decimal" placeholder="999"></div>
+        <div class="bm-field"><label>MRP (₹, optional)</label><input class="bm-input" id="pe-mrp" inputmode="decimal" placeholder="1299"></div>
+      </div>
+      <div class="bm-row">
+        <div class="bm-field"><label>Stock (number)</label><input class="bm-input" id="pe-stock" placeholder="Leave empty if unknown"></div>
+        <div class="bm-field"><label>SKU</label><input class="bm-input" id="pe-sku" maxlength="100" placeholder="Optional"></div>
+      </div>
+      <div class="bm-row">
+        <div class="bm-field"><label>Category</label><input class="bm-input" id="pe-category" maxlength="100"></div>
+        <div class="bm-field"><label>Brand</label><input class="bm-input" id="pe-brand" maxlength="100"></div>
+      </div>
+      <div class="bm-field"><label>Description</label><textarea class="bm-input" id="pe-description" rows="3" maxlength="2000" style="resize:vertical"></textarea></div>
+      <div class="bm-row">
+        <div class="bm-field"><label>Sizes (comma separated)</label><input class="bm-input" id="pe-sizes" placeholder="S, M, L"></div>
+        <div class="bm-field"><label>Colours (comma separated)</label><input class="bm-input" id="pe-colors" placeholder="black, blue"></div>
+      </div>
+      <div class="bm-field"><label>Image link</label><input class="bm-input" id="pe-image" placeholder="https://..."></div>
+      <div class="bm-field"><label>Product page link</label><input class="bm-input" id="pe-url" placeholder="https://..."></div>
+      <label style="display:flex;gap:.5rem;align-items:center;font-size:.85rem;margin:.2rem 0 1.1rem"><input type="checkbox" id="pe-active" checked> Show this product in the chatbot</label>
+      <div style="display:flex;gap:.6rem;justify-content:flex-end">
+        <button class="prod-act" type="button" onclick="prodCloseEdit()">Cancel</button>
+        <button class="tb-btn primary" type="button" id="peSaveBtn" onclick="prodSaveEdit()" style="padding:.55rem 1.2rem">Save product</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- BOT CREATION MODAL -->
 <div class="bot-modal" id="botModal" onclick="if(event.target===this)closeBotModal()">
