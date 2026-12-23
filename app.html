@@ -1623,20 +1623,39 @@ async function cycleLeadStage(leadId, currentStage) {
   await updateLeadStage(leadId, nextStage);
 }
 
+/* Save lead fields. Supabase does not throw on failure, so check `error`.
+   If an optional column is missing in the database, retry with fewer fields. */
+async function saveLeadFields(leadId, fields) {
+  const tries = [fields];
+  const { stage, ...noStage } = fields; tries.push(noStage);
+  tries.push({ status: fields.status });
+  let lastErr = null;
+  for (const f of tries) {
+    const { data, error } = await sb.from('leads').update(f).eq('id', leadId).eq('user_id', currentUser.id).select('id');
+    if (!error && data && data.length) return { ok: true, saved: f };
+    lastErr = error || { message: 'No permission to update this lead (database policy). Run the leads fix SQL in Supabase.' };
+    if (error && !/column|schema cache/i.test(error.message)) break;
+  }
+  return { ok: false, error: lastErr };
+}
+
 async function updateLeadStage(leadId, newStage) {
   const lead = userLeads.find(l => l.id === leadId);
   if (!lead) return;
+  const prev = { stage: lead.stage, status: lead.status };
   lead.stage = newStage;
   lead.status = newStage;
   renderLeads();
   renderPerformance();
 
-  try {
-    await sb.from('leads').update({ stage: newStage, status: newStage }).eq('id', leadId);
-    showToast(`Lead moved to ${newStage.toUpperCase()}!`);
-  } catch(e) {
-    showToast('Failed to update stage', 'error');
+  const res = await saveLeadFields(leadId, { stage: newStage, status: newStage });
+  if (!res.ok) {
+    lead.stage = prev.stage; lead.status = prev.status;
+    renderLeads(); renderPerformance();
+    showToast('Could not save: ' + res.error.message, 'error');
+    return;
   }
+  showToast(`Lead moved to ${newStage.toUpperCase()}!`);
 }
 
 /* ── LEAD DETAILS & ATTRIBUTION INSPECTOR ── */
@@ -1684,31 +1703,34 @@ function closeLeadModal() {
 
 async function saveLeadDetails() {
   if (!activeLeadItem) return;
+  const lead = activeLeadItem;
   const stage = document.getElementById('ld-stage').value;
   const dealVal = document.getElementById('ld-deal-val').value;
   const notes = document.getElementById('ld-notes').value;
+  const prev = { stage: lead.stage, status: lead.status, deal_value: lead.deal_value, notes: lead.notes };
 
-  activeLeadItem.stage = stage;
-  activeLeadItem.status = stage;
-  activeLeadItem.deal_value = dealVal ? Number(dealVal) : 0;
-  activeLeadItem.notes = notes;
-
+  lead.stage = stage;
+  lead.status = stage;
+  lead.deal_value = dealVal ? Number(dealVal) : 0;
+  lead.notes = notes;
   renderLeads();
   renderPerformance();
   closeLeadModal();
 
-  try {
-    await sb.from('leads').update({
-      stage: stage,
-      status: stage,
-      deal_value: activeLeadItem.deal_value,
-      notes: notes,
-      won_at: stage === 'won' ? new Date().toISOString() : null
-    }).eq('id', activeLeadItem.id);
-    showToast('Lead details updated successfully!');
-  } catch(e) {
-    showToast('Update failed', 'error');
+  const res = await saveLeadFields(lead.id, {
+    stage: stage,
+    status: stage,
+    deal_value: lead.deal_value,
+    notes: notes,
+    won_at: stage === 'won' ? new Date().toISOString() : null
+  });
+  if (!res.ok) {
+    Object.assign(lead, prev);
+    renderLeads(); renderPerformance();
+    showToast('Could not save: ' + res.error.message, 'error');
+    return;
   }
+  showToast('Lead details updated successfully!');
 }
 
 /* ── AD SPEND MODAL & ACTIONS ── */
