@@ -9,6 +9,11 @@
  */
 window.EMBEDEASE_FLAGS = { SHOW_WHATSAPP: false, SHOW_ROI: false };
 (function () {
+  // Partner referral link (?ref=CODE) can land on any page. Remember it until signup.
+  try {
+    var r = new URLSearchParams(location.search).get('ref');
+    if (r && /^[A-Za-z0-9]{3,20}$/.test(r.trim())) localStorage.setItem('embedease_ref', r.trim().toUpperCase());
+  } catch (e) {}
   var f = window.EMBEDEASE_FLAGS, root = document.documentElement;
   if (f.SHOW_WHATSAPP) root.classList.add('show-whatsapp');
   if (!f.SHOW_ROI) {
