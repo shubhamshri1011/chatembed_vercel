@@ -1083,6 +1083,16 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
             </div>
           </div>
           <div class="card">
+            <div class="card-head"><div class="card-title">People you referred</div></div>
+            <div class="card-body">
+              <p style="font-size:.82rem;color:var(--muted);margin-bottom:.8rem">You earn commission only after a person you referred buys a paid plan. Free sign-ups do not earn commission.</p>
+              <table class="leads-table" style="width:100%">
+                <thead><tr><th>Signed up</th><th>Email</th><th>Plan</th><th>Paid?</th></tr></thead>
+                <tbody id="p-referrals-tbody"><tr><td colspan="4" style="text-align:center;color:var(--muted);padding:1.2rem">No one has signed up with your link yet</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
             <div class="card-head"><div class="card-title">Client Commissions</div></div>
             <div class="card-body">
               <table class="leads-table" style="width:100%">
@@ -2155,6 +2165,17 @@ try {
     sessionStorage.setItem('embedease_plan_intent', JSON.stringify({ plan: pl, billing: bl === 'yearly' ? 'yearly' : 'monthly' }));
   }
 } catch (e) {}
+async function claimReferralIfAny() {
+  try {
+    const code = (localStorage.getItem('embedease_ref') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
+    if (!code) return;
+    const { data, error } = await sb.rpc('claim_referral', { p_code: code });
+    if (error) { console.warn('claim_referral:', error.message); return; }
+    // Done (or can never apply): stop retrying.
+    if (['ok', 'already_referred', 'own_code', 'invalid_code', 'account_too_old'].includes(data)) localStorage.removeItem('embedease_ref');
+  } catch (e) { console.warn('claim_referral failed', e); }
+}
+
 function consumePlanIntent() {
   try {
     const raw = sessionStorage.getItem('embedease_plan_intent');
@@ -2219,7 +2240,7 @@ function launchDash() {
   initChart();
   Promise.all([loadBots(), loadLeads(), loadCampaigns(), loadAdSpend(), loadPayments()])
     .catch(e => console.warn('Load error', e))
-    .then(() => { consumePlanIntent(); return loadAnalyticsData(); })
+    .then(() => { consumePlanIntent(); claimReferralIfAny(); return loadAnalyticsData(); })
     .catch(e => console.warn('Analytics error', e));
 }
 
@@ -3261,6 +3282,13 @@ async function loadPartnersTab() {
       .select('id', { count: 'exact', head: true })
       .eq('partner_id', partner.id);
     document.getElementById('p-stat-clients').textContent = clientCount || 0;
+
+    sb.rpc('partner_referrals').then(({ data: refs, error: rErr }) => {
+      const tb = document.getElementById('p-referrals-tbody');
+      if (!tb || rErr) return;
+      if (!refs || !refs.length) return;
+      tb.innerHTML = refs.map(r => `<tr><td>${new Date(r.referred_at).toLocaleDateString('en-IN')}</td><td>${esc(r.email_masked)}</td><td style="text-transform:capitalize">${esc(String(r.plan || 'free').replace('_', ' '))}</td><td>${r.has_paid ? '<span style="color:var(--brand);font-weight:700">Yes</span>' : 'Not yet'}</td></tr>`).join('');
+    });
 
     const [{ data: commissions }, { data: payouts }] = await Promise.all([
       sb.from('commissions').select('*').eq('partner_id', partner.id).order('created_at', { ascending: false }),
