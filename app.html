@@ -2204,6 +2204,8 @@ function launchDash() {
   document.getElementById('uName').textContent      = name;
   document.getElementById('uEmail').textContent     = email;
   document.getElementById('uAv').textContent        = initials;
+  const navAdmin = document.getElementById('nav-admin');
+  if (navAdmin) navAdmin.style.display = currentProfile?.is_admin ? '' : 'none'; // server still checks is_admin
   document.getElementById('planBadge').textContent  = plan.replace('_',' ').replace(/\b\w/g,c=>c.toUpperCase()) + ' Plan';
 
   /* Prefill settings */
