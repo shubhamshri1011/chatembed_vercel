@@ -488,6 +488,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
       <div class="err-msg" id="s2Err"></div>
       <div class="f-field"><label>Business Name</label><input class="f-input" type="text" id="s2Biz" placeholder="My Agency / Store"></div>
       <div class="f-field"><label>Website URL</label><input class="f-input" type="url" id="s2Url" placeholder="https://mywebsite.com"></div>
+      <div class="f-field"><label>Phone / WhatsApp (optional)</label><input class="f-input" type="tel" id="s2Phone" placeholder="+91 98765 43210"></div>
       <div class="f-field"><label>Industry</label>
         <select class="f-input" id="s2Ind">
           <option value="">Select industry</option>
@@ -864,6 +865,12 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
               <div class="s-field"><label>Full Name</label><input type="text" id="set-name" placeholder="Your name"></div>
               <div class="s-field"><label>Business Name</label><input type="text" id="set-biz" placeholder="Your business"></div>
               <div class="s-field"><label>Website</label><input type="url" id="set-url" placeholder="https://..."></div>
+              <div class="s-field"><label>Industry</label><select id="set-industry" class="f-input"><option value="">Select industry</option>
+          <option>Digital Agency</option><option>E-Commerce</option>
+          <option>SaaS / Tech</option><option>Healthcare</option>
+          <option>Real Estate</option><option>Education</option>
+          <option>Finance</option><option>Other</option></select></div>
+              <div class="s-field"><label>Phone / WhatsApp</label><input type="tel" id="set-phone" placeholder="+91 98765 43210"></div>
               <button class="save-btn" onclick="saveProfile()">Save Profile</button>
             </div>
           </div>
@@ -880,6 +887,13 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
             <div class="card-body">
               <div class="s-field"><label>Email (cannot change)</label><input type="email" id="set-email" disabled style="opacity:.5"></div>
               <div class="s-field"><label>Member since</label><input type="text" id="set-joined" disabled style="opacity:.5"></div>
+            </div>
+          </div>
+          <div class="card" style="border-color:rgba(185,28,28,.4)">
+            <div class="card-head"><div class="card-title" style="color:#b91c1c">Delete account</div></div>
+            <div class="card-body">
+              <p style="font-size:.85rem;color:var(--muted);line-height:1.6;margin-bottom:.9rem">This permanently deletes your profile, chatbots, products, leads and conversations. It cannot be undone. Any autopay subscription is cancelled first. Payment records are kept without your personal link, as required for accounting.</p>
+              <button class="save-btn" style="background:#b91c1c;border-color:#b91c1c" type="button" onclick="openDeleteAccount()">Delete my account</button>
             </div>
           </div>
         </div>
@@ -1141,12 +1155,13 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
         <div class="card">
           <div class="card-head">
             <div class="card-title">All Users</div>
-            <input id="adm-user-search" class="f-input" placeholder="Search email..." style="max-width:220px;padding:.4rem .75rem;font-size:.8rem" oninput="filterAdminUsers()">
+            <div style="display:flex;gap:.5rem;align-items:center"><button class="prod-act" type="button" onclick="exportAdminUsers()">Export CSV</button>
+            <input id="adm-user-search" class="f-input" placeholder="Search name, email, business..." style="max-width:240px;padding:.4rem .75rem;font-size:.8rem" oninput="filterAdminUsers()"></div>
           </div>
-          <div class="card-body">
-            <table class="leads-table" style="width:100%">
-              <thead><tr><th>Email</th><th>Plan</th><th>Bots</th><th>Usage</th><th>Joined</th><th>Is Admin</th></tr></thead>
-              <tbody id="adm-users-tbody"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">Loading...</td></tr></tbody>
+          <div class="card-body" style="overflow-x:auto">
+            <table class="leads-table" style="width:100%;min-width:900px">
+              <thead><tr><th>User</th><th>Business</th><th>Contact</th><th>Plan</th><th>Bots / Leads</th><th>Usage</th><th>Signed up</th><th>Admin</th></tr></thead>
+              <tbody id="adm-users-tbody"><tr><td colspan="8" style="text-align:center;color:var(--muted);padding:2rem">Loading...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1374,6 +1389,7 @@ function nextStep(n) {
     signupData.business = biz;
     signupData.url      = document.getElementById('s2Url').value.trim();
     signupData.industry = document.getElementById('s2Ind').value;
+    signupData.phone    = document.getElementById('s2Phone').value.trim();
     gotoStep(3);
   }
 }
@@ -1390,6 +1406,7 @@ async function completeSignup() {
         business_name : signupData.business,
         website_url   : signupData.url,
         industry      : signupData.industry,
+        phone         : signupData.phone || null,
         ref           : refCode || null,
       }
     }
@@ -1405,6 +1422,8 @@ async function completeSignup() {
       business_name : signupData.business,
       website_url   : signupData.url,
       industry      : signupData.industry,
+      phone         : signupData.phone || null,
+      onboarding_done: true,
     });
     currentUser = data.user;
   }
@@ -2165,6 +2184,74 @@ try {
     sessionStorage.setItem('embedease_plan_intent', JSON.stringify({ plan: pl, billing: bl === 'yearly' ? 'yearly' : 'monthly' }));
   }
 } catch (e) {}
+
+/* ── ONBOARDING (asks Google sign-ups the same questions as email sign-up) ── */
+function maybeShowOnboarding() {
+  const p = currentProfile;
+  if (!p || p.onboarding_done || (p.business_name && String(p.business_name).trim())) return;
+  const meta = currentUser?.user_metadata || {};
+  const full = (p.full_name && p.full_name !== currentUser?.email ? p.full_name : (meta.full_name || meta.name || '')).trim();
+  const parts = full.split(/\s+/);
+  document.getElementById('ob-fname').value = parts[0] || '';
+  document.getElementById('ob-lname').value = parts.slice(1).join(' ');
+  document.getElementById('ob-url').value = p.website_url || '';
+  document.getElementById('ob-phone').value = p.phone || '';
+  document.getElementById('obErr').textContent = '';
+  document.getElementById('obModal').classList.add('open');
+}
+async function saveOnboarding() {
+  const v = id => document.getElementById(id).value.trim();
+  const err = document.getElementById('obErr'), btn = document.getElementById('obBtn');
+  if (!v('ob-fname')) { err.textContent = 'Please enter your first name.'; return; }
+  if (!v('ob-biz')) { err.textContent = 'Please enter your business name.'; return; }
+  btn.disabled = true; btn.textContent = 'Saving...'; err.textContent = '';
+  const { error } = await sb.from('profiles').update({
+    full_name: (v('ob-fname') + ' ' + v('ob-lname')).trim(),
+    business_name: v('ob-biz'),
+    website_url: v('ob-url') || null,
+    industry: document.getElementById('ob-ind').value || null,
+    phone: v('ob-phone') || null,
+    onboarding_done: true,
+  }).eq('id', currentUser.id);
+  btn.disabled = false; btn.textContent = 'Continue';
+  if (error) { err.textContent = 'Could not save: ' + error.message; return; }
+  document.getElementById('obModal').classList.remove('open');
+  await loadProfile();
+  document.getElementById('set-name').value = currentProfile?.full_name || '';
+  document.getElementById('set-biz').value = currentProfile?.business_name || '';
+  document.getElementById('set-url').value = currentProfile?.website_url || '';
+  document.getElementById('set-industry').value = currentProfile?.industry || '';
+  document.getElementById('set-phone').value = currentProfile?.phone || '';
+  showToast('Thanks! Your details are saved.');
+}
+
+/* ── DELETE ACCOUNT ── */
+function openDeleteAccount() {
+  document.getElementById('del-confirm').value = '';
+  document.getElementById('delErr').textContent = '';
+  document.getElementById('delModal').classList.add('open');
+}
+function closeDeleteAccount() { document.getElementById('delModal').classList.remove('open'); }
+async function confirmDeleteAccount() {
+  const err = document.getElementById('delErr'), btn = document.getElementById('delBtn');
+  if (document.getElementById('del-confirm').value.trim() !== 'DELETE') { err.textContent = 'Please type DELETE to confirm.'; return; }
+  btn.disabled = true; btn.textContent = 'Deleting...'; err.textContent = '';
+  try {
+    // Stop autopay first so the customer is never charged after deleting.
+    if (currentProfile?.razorpay_subscription_id && !currentProfile?.cancel_at_period_end) {
+      await authedFn('cancel-subscription', {});
+    }
+    const { error } = await sb.rpc('delete_my_account');
+    if (error) throw new Error(error.message);
+    try { await sb.auth.signOut(); } catch (e) {}
+    try { localStorage.clear(); } catch (e) {}
+    window.location.href = '/?account_deleted=1';
+  } catch (e) {
+    err.textContent = e.message;
+    btn.disabled = false; btn.textContent = 'Delete forever';
+  }
+}
+
 async function claimReferralIfAny() {
   try {
     const code = (localStorage.getItem('embedease_ref') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
@@ -2233,6 +2320,8 @@ function launchDash() {
   document.getElementById('set-name').value   = currentProfile?.full_name || '';
   document.getElementById('set-biz').value    = currentProfile?.business_name || '';
   document.getElementById('set-url').value    = currentProfile?.website_url || '';
+  document.getElementById('set-industry').value = currentProfile?.industry || '';
+  document.getElementById('set-phone').value  = currentProfile?.phone || '';
   document.getElementById('set-email').value  = email;
   document.getElementById('set-joined').value = currentProfile?.joined_at ? new Date(currentProfile.joined_at).toLocaleDateString('en-IN') : 'Today';
 
@@ -2240,7 +2329,7 @@ function launchDash() {
   initChart();
   Promise.all([loadBots(), loadLeads(), loadCampaigns(), loadAdSpend(), loadPayments()])
     .catch(e => console.warn('Load error', e))
-    .then(() => { consumePlanIntent(); claimReferralIfAny(); return loadAnalyticsData(); })
+    .then(() => { consumePlanIntent(); claimReferralIfAny(); maybeShowOnboarding(); return loadAnalyticsData(); })
     .catch(e => console.warn('Analytics error', e));
 }
 
@@ -2289,6 +2378,8 @@ async function saveProfile() {
     full_name     : document.getElementById('set-name').value.trim(),
     business_name : document.getElementById('set-biz').value.trim(),
     website_url   : document.getElementById('set-url').value.trim(),
+    industry      : document.getElementById('set-industry').value || null,
+    phone         : document.getElementById('set-phone').value.trim() || null,
   }).eq('id', currentUser.id);
   if(error) showToast(error.message, 'error');
   else { showToast('Profile saved!'); await loadProfile(); }
@@ -3569,60 +3660,60 @@ async function loadAdminRates() {
 async function loadAdminUsers() {
   const tbody = document.getElementById('adm-users-tbody');
   try {
-    const { data: profiles } = await sb
-      .from('profiles')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(50);
-
-    adminAllUsers = profiles || [];
+    const { data, error } = await sb.rpc('admin_list_users');
+    if (error) throw new Error(error.message + ' (run the onboarding SQL in Supabase)');
+    adminAllUsers = data || [];
     renderAdminUsersList(adminAllUsers);
 
-    // Calculate approximate MRR
     let mrr = 0;
     adminAllUsers.forEach(u => {
       if (u.plan === 'starter') mrr += 999;
       else if (u.plan === 'growth') mrr += 2499;
       else if (u.plan === 'scale') mrr += 4999;
     });
-    document.getElementById('adm-mrr').textContent = '₹' + mrr.toLocaleString();
+    document.getElementById('adm-mrr').textContent = '₹' + mrr.toLocaleString('en-IN');
+    document.getElementById('adm-users').textContent = adminAllUsers.length;
   } catch(e) {
-    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--red);text-align:center">Error loading users: ' + e.message + '</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="color:var(--red);text-align:center;padding:1.5rem">Error loading users: ' + esc(e.message) + '</td></tr>';
   }
 }
 
 function renderAdminUsersList(users) {
   const tbody = document.getElementById('adm-users-tbody');
   if (!users || users.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">No users found</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:2rem">No users found</td></tr>';
     return;
   }
-
-  tbody.innerHTML = users.map(u => `
+  const sub = t => `<div style="font-size:.74rem;color:var(--muted);font-weight:400">${t}</div>`;
+  tbody.innerHTML = users.map(u => {
+    const site = u.website_url ? `<a href="${esc(u.website_url)}" target="_blank" rel="noopener" style="color:var(--brand)">${esc(String(u.website_url).replace(/^https?:\/\//, '').slice(0, 28))}</a>` : '—';
+    const method = u.signup_method === 'google' ? 'Google' : (u.signup_method || 'email');
+    return `
     <tr>
-      <td style="font-weight:600">${u.full_name || '—'}<br><span style="font-size:.75rem;color:var(--muted);font-weight:400">${u.id.substring(0,8)}...</span></td>
-      <td><span style="font-size:.75rem;padding:.2rem .5rem;border-radius:10px;background:var(--surface2);text-transform:capitalize">${u.plan || 'Free'}</span></td>
-      <td>—</td>
+      <td style="font-weight:600">${esc(u.full_name || '—')}${sub(esc(u.email || ''))}${u.onboarding_done ? '' : sub('<span style="color:#b45309">Profile not filled</span>')}</td>
+      <td>${esc(u.business_name || '—')}${sub(esc(u.industry || ''))}${sub(site)}</td>
+      <td>${esc(u.phone || '—')}${u.referred_by ? sub('Ref: ' + esc(u.referred_by)) : ''}</td>
+      <td><span style="font-size:.75rem;padding:.2rem .5rem;border-radius:10px;background:var(--surface2);text-transform:capitalize">${esc(String(u.plan || 'free_trial').replace('_', ' '))}</span></td>
+      <td>${u.bots_count || 0} / ${u.leads_count || 0}</td>
       <td>${u.convos_used || 0} / ${u.convos_limit || 100}</td>
-      <td style="font-size:.78rem">${u.created_at ? new Date(u.created_at).toLocaleDateString('en-IN') : '—'}</td>
-      <td>
-        <span style="font-size:.75rem;padding:.2rem .5rem;border-radius:10px;background:${u.is_admin ? 'rgba(14,107,77,0.15)' : 'var(--surface2)'};color:${u.is_admin ? 'var(--brand)' : 'inherit'};font-weight:600">
-          ${u.is_admin ? 'Admin' : 'User'}
-        </span>
-      </td>
-    </tr>
-  `).join('');
+      <td style="font-size:.78rem">${u.signed_up_at ? new Date(u.signed_up_at).toLocaleDateString('en-IN') : '—'}${sub(esc(method))}</td>
+      <td>${u.is_admin ? '<span style="font-size:.75rem;padding:.2rem .5rem;border-radius:10px;background:rgba(14,107,77,.15);color:var(--brand);font-weight:600">Admin</span>' : '—'}</td>
+    </tr>`;
+  }).join('');
 }
 
 function filterAdminUsers() {
-  const q = document.getElementById('adm-user-search').value.toLowerCase().trim();
-  if (!q) { renderAdminUsersList(adminAllUsers); return; }
-  const filtered = adminAllUsers.filter(u => 
-    (u.full_name && u.full_name.toLowerCase().includes(q)) ||
-    (u.business_name && u.business_name.toLowerCase().includes(q)) ||
-    u.id.toLowerCase().includes(q)
-  );
-  renderAdminUsersList(filtered);
+  const q = (document.getElementById('adm-user-search').value || '').toLowerCase().trim();
+  renderAdminUsersList(!q ? adminAllUsers : adminAllUsers.filter(u =>
+    [u.email, u.full_name, u.business_name, u.phone, u.website_url].some(x => String(x || '').toLowerCase().includes(q))));
+}
+
+function exportAdminUsers() {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['Name','Email','Business','Website','Industry','Phone','Plan','Signup method','Referred by','Bots','Leads','Signed up']]
+    .concat(adminAllUsers.map(u => [u.full_name,u.email,u.business_name,u.website_url,u.industry,u.phone,u.plan,u.signup_method,u.referred_by,u.bots_count,u.leads_count,u.signed_up_at ? new Date(u.signed_up_at).toLocaleDateString('en-IN') : '']));
+  const blob = new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'embedease_users.csv'; a.click();
 }
 
 
@@ -4099,6 +4190,46 @@ function prodDownloadSample() {
 /* Boot */
 init();
 </script>
+
+<!-- ONBOARDING MODAL (Google sign-ups) -->
+<div class="bot-modal" id="obModal">
+  <div class="bot-modal-card" style="max-width:480px">
+    <div class="bm-header"><div class="bm-title">Tell us about your business</div></div>
+    <div class="bm-body">
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:1rem">Takes 30 seconds. This helps us set up your account.</p>
+      <div class="prod-err" id="obErr" style="margin:0 0 .8rem"></div>
+      <div class="bm-row">
+        <div class="bm-field"><label>First name *</label><input class="bm-input" id="ob-fname"></div>
+        <div class="bm-field"><label>Last name</label><input class="bm-input" id="ob-lname"></div>
+      </div>
+      <div class="bm-field"><label>Business name *</label><input class="bm-input" id="ob-biz" placeholder="My Agency / Store"></div>
+      <div class="bm-field"><label>Website URL</label><input class="bm-input" id="ob-url" type="url" placeholder="https://mywebsite.com"></div>
+      <div class="bm-field"><label>Industry</label><select class="bm-input" id="ob-ind"><option value="">Select industry</option>
+          <option>Digital Agency</option><option>E-Commerce</option>
+          <option>SaaS / Tech</option><option>Healthcare</option>
+          <option>Real Estate</option><option>Education</option>
+          <option>Finance</option><option>Other</option></select></div>
+      <div class="bm-field"><label>Phone / WhatsApp (optional)</label><input class="bm-input" id="ob-phone" type="tel" placeholder="+91 98765 43210"></div>
+      <button class="tb-btn primary" type="button" id="obBtn" style="width:100%;padding:.7rem" onclick="saveOnboarding()">Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE ACCOUNT MODAL -->
+<div class="bot-modal" id="delModal" onclick="if(event.target===this)closeDeleteAccount()">
+  <div class="bot-modal-card" style="max-width:460px">
+    <div class="bm-header"><div class="bm-title" style="color:#b91c1c">Delete account</div><button class="bm-close" type="button" onclick="closeDeleteAccount()">×</button></div>
+    <div class="bm-body">
+      <p style="font-size:.88rem;line-height:1.6;margin-bottom:.8rem">All your chatbots, products, leads and conversations will be deleted permanently. This cannot be undone.</p>
+      <div class="bm-field"><label>Type <b>DELETE</b> to confirm</label><input class="bm-input" id="del-confirm" autocomplete="off"></div>
+      <div class="prod-err" id="delErr" style="margin:0 0 .8rem"></div>
+      <div style="display:flex;gap:.6rem;justify-content:flex-end">
+        <button class="prod-act" type="button" onclick="closeDeleteAccount()">Cancel</button>
+        <button class="tb-btn primary" type="button" id="delBtn" style="background:#b91c1c;border-color:#b91c1c" onclick="confirmDeleteAccount()">Delete forever</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- EDIT / ADD PRODUCT MODAL -->
 <div class="bot-modal" id="peModal" onclick="if(event.target===this)prodCloseEdit()">
