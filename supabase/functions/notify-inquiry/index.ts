@@ -57,7 +57,7 @@ serve(async (req) => {
     if (isRateLimited(clientIp)) {
       return new Response(
         JSON.stringify({
-          error: 'Rate limit exceeded. Please try again later or email shubhamshri.1110@gmail.com.',
+          error: 'Rate limit exceeded. Please try again later or email shubhamshri.1011@gmail.com.',
         }),
         {
           status: 429,
@@ -107,7 +107,7 @@ serve(async (req) => {
     if (!cleanEmail || !isValidEmail(cleanEmail)) {
       return new Response(
         JSON.stringify({
-          error: 'A valid email address is required. Fallback: email shubhamshri.1110@gmail.com',
+          error: 'A valid email address is required. Fallback: email shubhamshri.1011@gmail.com',
         }),
         {
           status: 400,
@@ -183,7 +183,7 @@ serve(async (req) => {
 
     // 5. Send notification email via Resend
     const resendApiKey = Deno.env.get('RESEND_API_KEY');
-    const toEmail = 'shubhamshri.1110@gmail.com';
+    const toEmail = 'shubhamshri.1011@gmail.com';
     const timestamp = new Date().toISOString();
     const formattedDate = new Date().toLocaleString('en-IN', {
       timeZone: 'Asia/Kolkata',
@@ -276,7 +276,7 @@ serve(async (req) => {
 
     <div style="background:#FAF8F5;border-top:1px solid #E2DED4;padding:14px 24px;font-size:12px;color:#8F9994;text-align:center;">
       Reply directly to this email to respond to <strong>${escapedEmail}</strong>.<br>
-      EmbedEase &bull; Roopya Technologies &bull; shubhamshri.1110@gmail.com
+      EmbedEase &bull; Roopya Technologies &bull; shubhamshri.1011@gmail.com
     </div>
   </div>
 </body>
@@ -350,7 +350,7 @@ Reply directly to this email to contact the lead.
     return new Response(
       JSON.stringify({
         error: err.message || 'Internal server error',
-        fallback: 'Please email shubhamshri.1110@gmail.com directly.',
+        fallback: 'Please email shubhamshri.1011@gmail.com directly.',
       }),
       {
         status: 500,

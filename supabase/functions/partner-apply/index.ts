@@ -66,7 +66,7 @@ serve(async (req: Request) => {
         headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           from: 'EmbedEase Partners <no-reply@embedease.in>',
-          to: ['shubhamshri.1110@gmail.com'],
+          to: ['shubhamshri.1011@gmail.com'],
           subject: `[Partner Application] ${business_name}`,
           text: [
             `New partner application received.`,
