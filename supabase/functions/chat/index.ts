@@ -562,6 +562,241 @@ async function getKnowledgeContext(supabase: any, bot: any, message: string): Pr
 }
 /* (ASSISTANT-LIB-END) */
 
+/* (ORDERS-LIB-START) */
+// Live order lookup for online stores. Providers: Shopify, WooCommerce, or a custom endpoint.
+// The credential is only ever read here, on the server.
+type OrderInteg = { provider: string; store_url: string; credential: string | null };
+type OrderSummary = {
+  order_number: string;
+  placed_on: string | null;
+  payment_status: string | null;
+  order_status: string | null;
+  items: string[];
+  total: string | null;
+  shipments: { company: string | null; tracking_number: string | null; tracking_url: string | null; status: string | null }[];
+  note?: string;
+};
+type OrderResult = { kind: 'ok'; order: OrderSummary } | { kind: 'not_found' } | { kind: 'error'; reason: string };
+
+// Only public https hosts are allowed (blocks localhost, IP addresses and internal names).
+function safeStoreUrl(raw: string, provider: string): URL | null {
+  let u: URL;
+  try { u = new URL(String(raw || '').trim()); } catch { return null; }
+  if (u.protocol !== 'https:' || u.username || u.password) return null;
+  if (u.port && u.port !== '443') return null;
+  const h = u.hostname.toLowerCase();
+  if (!h.includes('.') || /^[\d.]+$/.test(h) || h.includes(':') || h === 'localhost') return null;
+  if (/(\.local|\.internal|\.localhost|\.lan|\.home|\.corp)$/.test(h)) return null;
+  if (provider === 'shopify' && !h.endsWith('.myshopify.com')) return null;
+  return u;
+}
+
+async function hostIsPublic(host: string): Promise<boolean> {
+  // Best effort: refuse hosts that resolve to private / loopback addresses. If DNS lookup is not permitted here, skip.
+  try {
+    const recs = await (Deno as any).resolveDns(host, 'A');
+    for (const ip of recs as string[]) {
+      const [a, b] = ip.split('.').map(Number);
+      if (a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) return false;
+    }
+  } catch { /* not available */ }
+  return true;
+}
+
+const digitsOnly = (s: unknown) => String(s || '').replace(/\D/g, '');
+const last10 = (s: unknown) => digitsOnly(s).slice(-10);
+
+function contactMatches(contact: string, emails: unknown[], phones: unknown[]): boolean {
+  const c = String(contact || '').trim().toLowerCase();
+  if (!c) return false;
+  if (c.includes('@')) return emails.some((e) => String(e || '').trim().toLowerCase() === c);
+  const p = last10(c);
+  return p.length === 10 && phones.some((x) => last10(x) === p);
+}
+
+async function orderFetch(url: string, headers: Record<string, string>): Promise<Response> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 8000);
+  try {
+    return await fetch(url, { headers: { Accept: 'application/json', ...headers }, redirect: 'manual', signal: ctl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const orderMoney = (amt: unknown, cur: unknown) => (amt === null || amt === undefined || amt === '' ? null : `${cur === 'INR' || !cur ? '₹' : cur + ' '}${amt}`);
+
+async function lookupOrder(integ: OrderInteg, orderRef: string, contact: string): Promise<OrderResult> {
+  const base = safeStoreUrl(integ.store_url, integ.provider);
+  if (!base) return { kind: 'error', reason: 'invalid_store_url' };
+  if (!(await hostIsPublic(base.hostname))) return { kind: 'error', reason: 'invalid_store_url' };
+  const ref = String(orderRef || '').trim().replace(/^#/, '').slice(0, 40);
+  if (!ref || !/^[A-Za-z0-9._-]+$/.test(ref)) return { kind: 'not_found' };
+  try {
+    if (integ.provider === 'shopify') {
+      if (!integ.credential) return { kind: 'error', reason: 'no_credential' };
+      for (const name of [`#${ref}`, ref]) {
+        const url = `https://${base.hostname}/admin/api/2024-10/orders.json?status=any&limit=3&name=${encodeURIComponent(name)}`;
+        const r = await orderFetch(url, { 'X-Shopify-Access-Token': integ.credential });
+        if (r.status === 401 || r.status === 403) return { kind: 'error', reason: 'auth_failed' };
+        if (!r.ok) return { kind: 'error', reason: 'http_' + r.status };
+        const j: any = await r.json();
+        const o = (j.orders || []).find((x: any) => String(x.name || '').replace(/^#/, '').toLowerCase() === ref.toLowerCase());
+        if (!o) continue;
+        const emails = [o.email, o.contact_email, o.customer?.email];
+        const phones = [o.phone, o.shipping_address?.phone, o.billing_address?.phone, o.customer?.phone];
+        if (!contactMatches(contact, emails, phones)) return { kind: 'not_found' };
+        const fulfilled = o.cancelled_at ? 'cancelled' : o.fulfillment_status === 'fulfilled' ? 'shipped' : o.fulfillment_status === 'partial' ? 'partly shipped' : 'not shipped yet';
+        return {
+          kind: 'ok',
+          order: {
+            order_number: String(o.name || ref),
+            placed_on: o.created_at ? String(o.created_at).slice(0, 10) : null,
+            payment_status: o.financial_status || null,
+            order_status: fulfilled,
+            items: (o.line_items || []).slice(0, 8).map((li: any) => `${li.quantity} x ${li.title}`),
+            total: orderMoney(o.total_price, o.currency),
+            shipments: (o.fulfillments || []).slice(0, 4).map((f: any) => ({
+              company: f.tracking_company || null,
+              tracking_number: f.tracking_number || null,
+              tracking_url: f.tracking_url || null,
+              status: f.shipment_status || f.status || null,
+            })),
+          },
+        };
+      }
+      return { kind: 'not_found' };
+    }
+
+    if (integ.provider === 'woocommerce') {
+      if (!integ.credential || !integ.credential.includes(':')) return { kind: 'error', reason: 'no_credential' };
+      if (!/^\d+$/.test(ref)) return { kind: 'not_found' };
+      const url = `https://${base.hostname}${base.pathname.replace(/\/+$/, '')}/wp-json/wc/v3/orders/${ref}`;
+      const r = await orderFetch(url, { Authorization: 'Basic ' + btoa(integ.credential) });
+      if (r.status === 404) return { kind: 'not_found' };
+      if (r.status === 401 || r.status === 403) return { kind: 'error', reason: 'auth_failed' };
+      if (!r.ok) return { kind: 'error', reason: 'http_' + r.status };
+      const o: any = await r.json();
+      if (!contactMatches(contact, [o.billing?.email], [o.billing?.phone, o.shipping?.phone])) return { kind: 'not_found' };
+      let ship: OrderSummary['shipments'] = [];
+      const meta = (o.meta_data || []).find((m: any) => m.key === '_wc_shipment_tracking_items');
+      if (meta && Array.isArray(meta.value)) {
+        ship = meta.value.slice(0, 4).map((t: any) => ({
+          company: t.tracking_provider || t.custom_tracking_provider || null,
+          tracking_number: t.tracking_number || null,
+          tracking_url: t.custom_tracking_link || null,
+          status: null,
+        }));
+      }
+      return {
+        kind: 'ok',
+        order: {
+          order_number: String(o.number || o.id),
+          placed_on: o.date_created ? String(o.date_created).slice(0, 10) : null,
+          payment_status: o.date_paid ? 'paid' : null,
+          order_status: o.status || null,
+          items: (o.line_items || []).slice(0, 8).map((li: any) => `${li.quantity} x ${li.name}`),
+          total: orderMoney(o.total, o.currency),
+          shipments: ship,
+        },
+      };
+    }
+
+    if (integ.provider === 'custom') {
+      // The store's own endpoint does the verification: GET <url>?order_id=..&contact=..
+      const u = new URL(base.toString());
+      u.searchParams.set('order_id', ref);
+      u.searchParams.set('contact', contact);
+      const r = await orderFetch(u.toString(), integ.credential ? { Authorization: 'Bearer ' + integ.credential } : {});
+      if (r.status === 404) return { kind: 'not_found' };
+      if (r.status === 401 || r.status === 403) return { kind: 'error', reason: 'auth_failed' };
+      if (!r.ok) return { kind: 'error', reason: 'http_' + r.status };
+      const txt = (await r.text()).slice(0, 2000);
+      let j: any = null;
+      try { j = JSON.parse(txt); } catch { /* plain text */ }
+      if (j && (j.found === false || j.error)) return { kind: 'not_found' };
+      return {
+        kind: 'ok',
+        order: { order_number: ref, placed_on: null, payment_status: null, order_status: null, items: [], total: null, shipments: [], note: txt },
+      };
+    }
+  } catch (e: any) {
+    return { kind: 'error', reason: e?.name === 'AbortError' ? 'timeout' : 'fetch_failed' };
+  }
+  return { kind: 'error', reason: 'unknown_provider' };
+}
+/* (ORDERS-LIB-END) */
+
+/* (ORDER-CHAT-START) */
+const ORDER_WORDS = /\b(orders?|track(?:ing)?|shipment|shipped|parcel|package|delivery|deliver(?:ed)?|dispatch(?:ed)?|awb|courier|refund|return)\b|ऑर्डर|आर्डर/i;
+const STATUS_WORDS = /\b(where|status|kahan|kaha|kab|when|track|tracking|aaya|aayega|ayega|pahunch|pahuncha|reach|received|late|delay|delayed|update|not\s+received|nahi\s+mila)\b|कहाँ|कहां|कब/i;
+
+function extractOrderDetails(texts: string[]): { ref: string; contact: string } {
+  // `texts` is newest first. Take the first email / phone / order number found.
+  let ref = '';
+  let contact = '';
+  for (const raw of texts) {
+    const text = String(raw || '');
+    const email = text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+    if (!contact && email) contact = email[0];
+    const stripped = text.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, ' ');
+    const phone = stripped.match(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/) || stripped.match(/\+?\d[\d\s-]{9,14}\d/);
+    if (!contact && phone) contact = phone[0].replace(/[\s-]/g, '');
+    const rest = stripped.replace(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/g, ' ').replace(/\+?\d[\d\s-]{9,14}\d/g, ' ');
+    if (!ref) {
+      const m =
+        rest.match(/#\s*([A-Za-z0-9-]*\d[A-Za-z0-9-]*)/) ||
+        rest.match(/order\s*(?:no\.?|number|id)?\s*(?:is|:|-)?\s*#?\s*([A-Za-z0-9-]*\d[A-Za-z0-9-]*)/i) ||
+        rest.match(/\b(\d{3,9})\b/);
+      if (m) ref = m[1];
+    }
+    if (ref && contact) break;
+  }
+  return { ref, contact };
+}
+
+// Returns text to add to the system prompt, or '' when this is not an order question / store has no integration.
+async function buildOrderBlock(supabase: any, bot: any, message: string, history: Msg[], sessionId: string): Promise<string> {
+  const userTexts = [message, ...history.filter((m) => m.role === 'user').map((m) => m.content).reverse()].slice(0, 5);
+  const recent = userTexts.join(' \n ');
+  if (!(ORDER_WORDS.test(recent) && STATUS_WORDS.test(recent))) return '';
+
+  const { data: integ } = await supabase
+    .from('order_integrations')
+    .select('provider, store_url, credential, enabled')
+    .eq('bot_id', bot.id)
+    .maybeSingle();
+  if (!integ || !integ.enabled) return '';
+
+  const { ref, contact } = extractOrderDetails(userTexts);
+  if (!ref || !contact) {
+    return `\nORDER TRACKING: This store can check order status live. To look up an order you need BOTH the order number AND the email address or phone number used on the order. Ask the visitor politely for whatever is missing. Never guess an order number and never share any order details until the lookup has been done.`;
+  }
+
+  // Brute-force protection: limit failed lookups per session and per bot.
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const [{ count: sessFails }, { count: botFails }] = await Promise.all([
+    supabase.from('events').select('id', { count: 'exact', head: true }).eq('bot_id', bot.id).eq('name', 'order_lookup_failed').eq('session_id', sessionId || 'anonymous').gte('created_at', since),
+    supabase.from('events').select('id', { count: 'exact', head: true }).eq('bot_id', bot.id).eq('name', 'order_lookup_failed').gte('created_at', since),
+  ]);
+  if ((sessFails || 0) >= 5 || (botFails || 0) >= 40) {
+    return `\nORDER TRACKING: Too many unsuccessful order lookups. Tell the visitor you cannot check the order right now and offer to connect them with the team (they can leave contact details). Do not attempt anything else.`;
+  }
+
+  const res = await lookupOrder(integ, ref, contact);
+  if (res.kind === 'ok') {
+    await supabase.from('events').insert({ bot_id: bot.id, session_id: sessionId || 'anonymous', name: 'order_lookup_ok', props: {} });
+    return `\nLIVE ORDER DATA (verified with the visitor's order number and contact; fetched just now):\n${JSON.stringify(res.order)}\nTell the visitor the current status of this order in simple words: order status, items, and tracking company / number / link if present. Use ONLY this data. If there is no tracking info, say it is not available yet. If asked about delivery dates not in the data, say you do not have an exact date. Do not share anything beyond this data.`;
+  }
+  if (res.kind === 'not_found') {
+    await supabase.from('events').insert({ bot_id: bot.id, session_id: sessionId || 'anonymous', name: 'order_lookup_failed', props: {} });
+    return `\nORDER TRACKING: No order matched the details the visitor gave. Ask them to double-check the order number and the email / phone used at checkout. Do NOT say which of the two was wrong and do not reveal any order information. Offer to connect them with the team if it keeps failing.`;
+  }
+  console.error('[chat] order lookup error:', res.reason);
+  return `\nORDER TRACKING: Live order lookup is temporarily unavailable. Apologise briefly and offer to connect the visitor with the team.`;
+}
+/* (ORDER-CHAT-END) */
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -708,10 +943,21 @@ serve(async (req) => {
     const knowledgeText = await getKnowledgeContext(supabase, bot, message);
     const knowledge = knowledgeText ? `\nKNOWLEDGE BASE CONTEXT:\n${knowledgeText}` : '';
 
+    // 3d. Order tracking (online stores with a connected store): live order data for verified visitors
+    let orderBlock = '';
+    if (bizType === 'ecommerce') {
+      try {
+        orderBlock = await buildOrderBlock(supabase, bot, message, history, session_id || '');
+      } catch (e: any) {
+        // Never let order tracking break the chat.
+        console.error('[chat] order tracking failed:', e?.message || e);
+      }
+    }
+
     const systemInstruction = `You are ${bot.name}, a helpful AI assistant for this business.
 ${bot.system_prompt || 'Answer visitor questions politely and accurately.'}
 ${knowledge}
-${productBlock}
+${productBlock}${orderBlock}
 
 RULES:
 1. Answer naturally in the same language as the user (English, Hindi, or Hinglish).

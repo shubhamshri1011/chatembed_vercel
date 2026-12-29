@@ -662,6 +662,39 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
         </div>
 
         <div id="prodStoreWrap" style="display:none;flex-direction:column;gap:1.25rem">
+          <div class="card" style="padding:1.1rem" id="ordCard">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;margin-bottom:.35rem">Order tracking <span id="ordBadge" class="prod-note"></span></div>
+            <div class="prod-hint" style="margin-top:0">
+              Let your customers ask the chatbot "Where is my order?". The bot checks your store live and replies only after the visitor gives the order number plus the email or phone used on that order.
+            </div>
+            <div class="prod-row" style="margin-top:.8rem">
+              <div class="prod-field">
+                <label for="ordProvider">Store platform</label>
+                <select id="ordProvider" class="perf-select" onchange="ordProviderChanged()">
+                  <option value="shopify">Shopify</option>
+                  <option value="woocommerce">WooCommerce (WordPress)</option>
+                  <option value="custom">Custom API (advanced)</option>
+                </select>
+              </div>
+              <div class="prod-field">
+                <label for="ordUrl" id="ordUrlLabel">Shopify store domain</label>
+                <input type="text" id="ordUrl" class="f-input" placeholder="yourstore.myshopify.com" autocomplete="off">
+              </div>
+              <div class="prod-field">
+                <label for="ordKey" id="ordKeyLabel">Admin API access token</label>
+                <input type="password" id="ordKey" class="f-input" placeholder="shpat_..." autocomplete="new-password">
+              </div>
+            </div>
+            <div class="prod-hint" id="ordHelp"></div>
+            <div class="prod-actions">
+              <button class="tb-btn" type="button" onclick="ordTest(this)">Test connection</button>
+              <button class="tb-btn primary" type="button" onclick="ordSave(this)">Save &amp; turn on</button>
+              <button class="tb-btn" type="button" id="ordToggleBtn" style="display:none" onclick="ordToggle()">Turn off</button>
+              <button class="tb-btn" type="button" id="ordRemoveBtn" style="display:none;color:#b91c1c" onclick="ordRemove()">Disconnect</button>
+            </div>
+            <div class="prod-hint" id="ordMsg"></div>
+          </div>
+
           <div class="card" style="padding:1.1rem">
             <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;margin-bottom:.35rem">Import products</div>
             <div class="prod-hint" style="margin-top:0">
@@ -3781,7 +3814,117 @@ function prodOnBotChange() {
   const isStore = type === 'ecommerce';
   document.getElementById('prodStoreWrap').style.display = isStore ? 'flex' : 'none';
   prodClearPreview();
-  if(isStore) prodLoadList();
+  if(isStore) { prodLoadList(); ordLoad(); }
+}
+
+/* ── Order tracking (live order status in the chatbot) ── */
+const ORD_INFO = {
+  shopify: {
+    urlLabel: 'Shopify store domain', urlPh: 'yourstore.myshopify.com',
+    keyLabel: 'Admin API access token', keyPh: 'shpat_...',
+    help: 'In Shopify admin: Settings → Apps and sales channels → Develop apps → Create an app → Configure Admin API scopes → tick read_orders (and read_all_orders to look up orders older than 60 days) → Install app → copy the Admin API access token. The token is stored securely on the server and is never shown again.'
+  },
+  woocommerce: {
+    urlLabel: 'Website address', urlPh: 'https://yourstore.com',
+    keyLabel: 'API key and secret', keyPh: 'ck_xxx:cs_xxx',
+    help: 'In WordPress admin: WooCommerce → Settings → Advanced → REST API → Add key → Permissions: Read → Generate. Paste the Consumer key and Consumer secret joined by a colon, like ck_xxx:cs_xxx. Your site needs HTTPS. Tracking numbers show only if you use the free WooCommerce Shipment Tracking plugin.'
+  },
+  custom: {
+    urlLabel: 'Your order-status API address', urlPh: 'https://api.yourstore.com/order-status',
+    keyLabel: 'Bearer token (optional)', keyPh: 'optional',
+    help: 'For developers: we call GET <address>?order_id=…&contact=… (with "Authorization: Bearer <token>" if set). Your API must check that the contact matches the order, then return JSON about the order, or HTTP 404 / {"found": false} when there is no match.'
+  }
+};
+let ordState = null;
+
+function ordProviderChanged() {
+  const i = ORD_INFO[document.getElementById('ordProvider').value];
+  document.getElementById('ordUrlLabel').textContent = i.urlLabel;
+  document.getElementById('ordUrl').placeholder = i.urlPh;
+  document.getElementById('ordKeyLabel').textContent = i.keyLabel;
+  document.getElementById('ordKey').placeholder = (ordState && ordState.secret_set && ordState.provider === document.getElementById('ordProvider').value) ? 'Saved. Leave empty to keep it' : i.keyPh;
+  document.getElementById('ordHelp').textContent = i.help;
+}
+
+function ordSetMsg(text, bad) {
+  const m = document.getElementById('ordMsg');
+  m.textContent = text || '';
+  m.style.color = bad ? '#b91c1c' : '';
+}
+
+async function ordLoad() {
+  const bot = prodBot();
+  if(!bot) return;
+  ordSetMsg('');
+  document.getElementById('ordKey').value = '';
+  try {
+    const d = await authedFn('order-settings', { action: 'get', bot_id: bot.id });
+    if(bot.id !== document.getElementById('prodBotSel')?.value) return;
+    ordState = d;
+    if(d.provider) document.getElementById('ordProvider').value = d.provider;
+    document.getElementById('ordUrl').value = d.store_url || '';
+    ordRenderState();
+  } catch(e) {
+    ordState = null;
+    document.getElementById('ordBadge').textContent = '';
+    ordSetMsg(/Failed to fetch|404/.test(e.message) ? 'Order tracking is not set up on the server yet.' : e.message, true);
+    ordProviderChanged();
+  }
+}
+
+function ordRenderState() {
+  const on = ordState && ordState.connected && ordState.enabled;
+  document.getElementById('ordBadge').textContent = ordState && ordState.connected ? (on ? '· ON' : '· connected, OFF') : '· not connected';
+  document.getElementById('ordToggleBtn').style.display = ordState && ordState.connected ? 'inline-block' : 'none';
+  document.getElementById('ordToggleBtn').textContent = on ? 'Turn off' : 'Turn on';
+  document.getElementById('ordRemoveBtn').style.display = ordState && ordState.connected ? 'inline-block' : 'none';
+  ordProviderChanged();
+}
+
+function ordForm() {
+  const bot = prodBot();
+  return { bot_id: bot ? bot.id : '', provider: document.getElementById('ordProvider').value, store_url: document.getElementById('ordUrl').value.trim(), credential: document.getElementById('ordKey').value.trim() };
+}
+
+async function ordTest(btn) {
+  const f = ordForm();
+  btn.disabled = true; const old = btn.textContent; btn.textContent = 'Testing…';
+  try {
+    const d = await authedFn('order-settings', Object.assign({ action: 'test' }, f));
+    ordSetMsg(d.ok ? '✓ Connected. Your store accepted the key.' : '✗ ' + d.error, !d.ok);
+  } catch(e) { ordSetMsg('✗ ' + e.message, true); }
+  btn.disabled = false; btn.textContent = old;
+}
+
+async function ordSave(btn) {
+  const f = ordForm();
+  btn.disabled = true; const old = btn.textContent; btn.textContent = 'Saving…';
+  try {
+    await authedFn('order-settings', Object.assign({ action: 'save', enabled: true }, f));
+    showToast('Order tracking is on');
+    await ordLoad();
+  } catch(e) { ordSetMsg('✗ ' + e.message, true); showToast(e.message, 'error'); }
+  btn.disabled = false; btn.textContent = old;
+}
+
+async function ordToggle() {
+  const bot = prodBot();
+  if(!bot || !ordState) return;
+  try {
+    await authedFn('order-settings', { action: 'toggle', bot_id: bot.id, enabled: !ordState.enabled });
+    await ordLoad();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function ordRemove() {
+  const bot = prodBot();
+  if(!bot || !confirm('Disconnect your store? The chatbot will stop answering order-status questions.')) return;
+  try {
+    await authedFn('order-settings', { action: 'remove', bot_id: bot.id });
+    ordState = null;
+    document.getElementById('ordUrl').value = '';
+    await ordLoad();
+  } catch(e) { showToast(e.message, 'error'); }
 }
 
 async function prodSaveBizType() {
