@@ -127,7 +127,8 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
   <meta name="theme-color" content="#0E6B4D">
 </head>
-<body>
+<body class="x-home">
+  <div class="x-progress" id="xProg"></div>
   <div data-public-nav data-active-page="home"></div>
 
   <main>
@@ -137,7 +138,7 @@
       <div class="x-wrap x-hero-grid">
         <div>
           <div class="x-pill"><b>NEW</b> Live order tracking inside the chat</div>
-          <h1>Turn every website visitor into a <span class="x-grad">conversation and a lead.</span></h1>
+          <h1>Turn every website visitor into<br><span class="x-grad x-rotw" id="xRot">a lead.</span></h1>
           <p class="x-lead">EmbedEase is an AI chatbot that answers your visitors in their own language, shows your products, tracks orders and captures leads. Live on any website in about 10 minutes.</p>
           <div class="x-cta">
             <a href="/app" class="x-btn x-btn-p">Start free <i data-lucide="arrow-right" style="width:18px;height:18px"></i></a>
@@ -172,6 +173,48 @@
     <section class="x-mq" aria-label="Works on any website">
       <div class="x-mq-label">Add it to any site where you can paste a script tag</div>
       <div class="x-mq-track" id="xMq"></div>
+    </section>
+
+
+    <!-- Signature features (animated demo) -->
+    <section class="x-sec x-dark x-show" id="different">
+      <div class="x-wrap">
+        <div class="x-center" style="margin-bottom:54px">
+          <div class="x-eyebrow">Why EmbedEase is different</div>
+          <h2 class="x-h2 x-reveal">Not just a chat box. A sales and support assistant.</h2>
+          <p class="x-sub x-reveal">Most chatbot tools stop at answering FAQs. EmbedEase shows your products, checks real orders and speaks your customer's language, all in one chat.</p>
+        </div>
+        <div class="x-show-grid" id="xShow">
+          <div class="x-tabs">
+            <button class="x-tab on" type="button" data-i="0">
+              <span class="x-tic" style="background:linear-gradient(135deg,#F26B4E,#E0A526)"><i data-lucide="shopping-bag"></i></span>
+              <span class="x-ttx"><b>Shows your products in the chat</b><small>Visitors ask in plain words. They see product cards with price, sizes and stock from your own catalog.</small></span>
+              <span class="x-tprog"><i></i></span>
+            </button>
+            <button class="x-tab" type="button" data-i="1">
+              <span class="x-tic" style="background:linear-gradient(135deg,#1D6FE0,#7B5CF0)"><i data-lucide="package-search"></i></span>
+              <span class="x-ttx"><b>Checks the order from one question</b><small>"Where is my order #1042?" plus the email or phone, and the bot fetches the live status from your Shopify or WooCommerce store.</small></span>
+              <span class="x-tprog"><i></i></span>
+            </button>
+            <button class="x-tab" type="button" data-i="2">
+              <span class="x-tic" style="background:linear-gradient(135deg,#17A06F,#14B8D4)"><i data-lucide="languages"></i></span>
+              <span class="x-ttx"><b>Answers in your customer's language</b><small>Hindi, Hinglish, Tamil, Bengali and more. The visitor writes in their language and the same bot replies in it.</small></span>
+              <span class="x-tprog"><i></i></span>
+            </button>
+          </div>
+          <div class="x-phone-stage">
+            <div class="x-phone-glow"></div>
+            <div class="x-phone x-tilt-phone">
+              <div class="x-ph-notch"></div>
+              <div class="x-ph-head"><div class="x-av">E</div><div><b>Store assistant</b><small>Online now</small></div></div>
+              <div class="x-ph-body"></div>
+              <div class="x-input"><span>Type your question…</span><b><i data-lucide="send"></i></b></div>
+            </div>
+            <div class="x-ph-chip" id="xChip">Live from your catalog</div>
+            <div class="x-note" style="color:#7F968B">Illustrative example</div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Outcomes -->
@@ -410,7 +453,7 @@
     /* Build the repeated 3D / marquee items (kept in one place so the HTML stays short). */
     (function () {
       var P = [['WordPress','#21759B'],['Shopify','#5E8E3E'],['WooCommerce','#7F54B3'],['Wix','#0C6EFC'],['Webflow','#4353FF'],['Squarespace','#222222'],['Framer','#0055FF'],['React','#00B8D9'],['Next.js','#111111'],['Plain HTML','#E34F26']];
-      var L = [['नमस्ते, मदद चाहिए?','Hindi'],['Hi! How can I help?','English'],['Kya help chahiye?','Hinglish'],['வணக்கம்! உதவலாமா?','Tamil'],['నమస్కారం! సహాయం కావాలా?','Telugu'],['নমস্কার! সাহায্য লাগবে?','Bengali'],['नमस्कार! मदत हवी का?','Marathi'],['નમસ્તે! મદદ જોઈએ?','Gujarati'],['¡Hola! ¿En qué ayudo?','Spanish'],['مرحبًا! كيف أساعدك؟','Arabic']];
+      var L = [['नमस्ते, मदद चाहिए?','Hindi'],['Hi! How can I help?','English'],['Kya help chahiye?','Hinglish'],['வணக்கம்! உதவலாமா?','Tamil'],['నమస్కారం! సహాయం కావాలా?','Telugu'],['নমস্কার! সাহায্য লাগবে?','Bengali'],['नमस्कार! मदत हवी का?','Marathi'],['નમસ્તે! મદદ જોઈએ?','Gujarati']];
       var mq = document.getElementById('xMq'), pr = document.getElementById('xPlatRing'), lr = document.getElementById('xLangRing');
       var chips = P.concat([['AI site builders','#7B5CF0'],['Custom sites','#0E6B4D']]);
       if (mq) { var h = ''; for (var k = 0; k < 2; k++) chips.forEach(function (p) { h += '<span class="x-chip"><i style="background:' + p[1] + '"></i>' + p[0] + '</span>'; }); mq.innerHTML = h; }
