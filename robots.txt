@@ -1,7 +1,9 @@
+# EmbedEase: public pages are open to search engines and AI answer engines
+# (Googlebot, Bingbot, OAI-SearchBot, GPTBot, PerplexityBot, ClaudeBot, Google-Extended, Applebot-Extended and others).
 User-agent: *
 Allow: /
 
-# Exclude authenticated/app paths from indexing
+# Authenticated / app / internal paths
 Disallow: /app
 Disallow: /app.html
 Disallow: /auth

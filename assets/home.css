@@ -349,3 +349,5 @@ body.x-home .mobile-nav-link{color:#fff;border-color:rgba(255,255,255,.12)}
 
 .x-hero h1{text-wrap:balance}
 .x-hero h1{font-size:clamp(2.3rem,4.9vw,4rem)}
+a.x-fc{display:block;color:inherit;text-decoration:none}a.x-fc:hover h3{color:var(--accent)}
+.x-pill b{white-space:nowrap;flex-shrink:0}@media(max-width:600px){.x-pill{border-radius:16px;align-items:flex-start;font-size:.8rem}}

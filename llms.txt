@@ -1,0 +1,40 @@
+# EmbedEase
+
+> EmbedEase is an AI chatbot and lead capture product for websites and online stores, made in India by Roopya Technologies. It goes live with one script tag in about 10 minutes, answers visitors in their own language (Hindi, Hinglish, English and many more), shows products from an uploaded catalog, checks live order status for Shopify and WooCommerce stores, and saves leads to a dashboard. Plans are billed in INR and UPI is supported.
+
+## Key facts
+- Product: AI website chatbot with lead capture, multilingual replies, product catalog and order tracking.
+- Maker: Roopya Technologies (India). Founder: Shubham Shrivastava.
+- Setup: sign up, add content (website address, FAQs, notes), pick style, paste one script tag. About 10 minutes.
+- Works on: any site where you can paste a script tag, including WordPress, Shopify, WooCommerce, Wix, Webflow, Squarespace, Framer, React, Next.js and plain HTML.
+- Languages: replies in the language and script the visitor writes in, including Hindi and Hinglish. Quality can vary by language. Widget buttons and labels are in English.
+- Online stores: upload a CSV or Excel catalog (up to 5,000 rows), edit products in the dashboard, show product cards in the chat.
+- Order tracking: Shopify and WooCommerce (read-only store key). The customer must give the order number plus the email or phone on the order. Wrong attempts are limited.
+- Leads: saved to a dashboard with status tracking and CSV export.
+- Pricing (INR): Free (100 conversations), Starter 999/month (1,000 conversations, 1 website), Growth 2,499/month (5,000 conversations, 3 websites), Scale 4,999/month (15,000 conversations, 10 websites). Yearly plans give 2 months free. Autopay by card or eMandate, or pay once with UPI or QR.
+- Limits: AI can make mistakes. The bot answers from the content you add and says when it does not know. It does not take bookings or payments inside the chat.
+
+## Main pages
+- [Home](https://embedease.in/): overview, features, pricing, FAQ
+- [Pricing](https://embedease.in/pricing): plans in INR
+- [Installation guide](https://embedease.in/guide): how to add the chatbot on each platform
+- [About](https://embedease.in/about): who makes EmbedEase
+- [Contact](https://embedease.in/contact): support
+
+## Solutions and guides
+- [Ecommerce chatbot](https://embedease.in/ecommerce-chatbot): product cards, order status and leads for online stores
+- [Shopify chatbot](https://embedease.in/shopify-chatbot): install on Shopify and connect order tracking
+- [WooCommerce chatbot](https://embedease.in/woocommerce-chatbot): install on WooCommerce and connect order status
+- [WordPress chatbot](https://embedease.in/wordpress-chatbot): add a chatbot to WordPress without coding
+- [Multilingual chatbot](https://embedease.in/multilingual-chatbot): Hindi, Hinglish and more
+- [Order tracking chatbot](https://embedease.in/order-tracking-chatbot): "Where is my order?" answered live and safely
+- [Lead generation chatbot](https://embedease.in/lead-generation-chatbot): capture leads in chat
+- [Chatbot for small business](https://embedease.in/chatbot-for-small-business): simple setup, INR pricing
+- [What is an AI chatbot for a website?](https://embedease.in/what-is-an-ai-chatbot-for-website): plain-language guide
+- [How to add a chatbot to your website](https://embedease.in/how-to-add-chatbot-to-website): step-by-step
+
+## Policies
+- [Privacy](https://embedease.in/privacy)
+- [Terms](https://embedease.in/terms)
+- [Cancellation and refund](https://embedease.in/refund)
+- [Shipping and exchange](https://embedease.in/shipping)

@@ -1,14 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://embedease.in/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://embedease.in/pricing</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://embedease.in/guide</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://embedease.in/ai-chatbot-for-website</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://embedease.in/widget-builder</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://embedease.in/partners</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://embedease.in/contact</loc><changefreq>yearly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://embedease.in/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://embedease.in/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://embedease.in/refund</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://embedease.in/shipping</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://embedease.in/</loc><lastmod>2026-12-29</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://embedease.in/pricing</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://embedease.in/guide</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://embedease.in/ai-chatbot-for-website</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://embedease.in/ecommerce-chatbot</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://embedease.in/shopify-chatbot</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://embedease.in/woocommerce-chatbot</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://embedease.in/wordpress-chatbot</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://embedease.in/multilingual-chatbot</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://embedease.in/order-tracking-chatbot</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://embedease.in/lead-generation-chatbot</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://embedease.in/chatbot-for-small-business</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://embedease.in/what-is-an-ai-chatbot-for-website</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://embedease.in/how-to-add-chatbot-to-website</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://embedease.in/about</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://embedease.in/widget-builder</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://embedease.in/partners</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://embedease.in/contact</loc><lastmod>2026-12-29</lastmod><changefreq>yearly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://embedease.in/privacy</loc><lastmod>2026-12-29</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://embedease.in/terms</loc><lastmod>2026-12-29</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://embedease.in/refund</loc><lastmod>2026-12-29</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://embedease.in/shipping</loc><lastmod>2026-12-29</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
 </urlset>
