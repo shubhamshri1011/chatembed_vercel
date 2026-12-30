@@ -76,8 +76,25 @@
             </div>
 
             <div class="footer-col">
+              <h4 class="footer-heading">Solutions</h4>
+              <ul class="footer-links">
+                <li><a href="/ecommerce-chatbot" class="footer-link">Ecommerce chatbot</a></li>
+                <li><a href="/shopify-chatbot" class="footer-link">Shopify chatbot</a></li>
+                <li><a href="/woocommerce-chatbot" class="footer-link">WooCommerce chatbot</a></li>
+                <li><a href="/wordpress-chatbot" class="footer-link">WordPress chatbot</a></li>
+                <li><a href="/multilingual-chatbot" class="footer-link">Multilingual chatbot</a></li>
+                <li><a href="/order-tracking-chatbot" class="footer-link">Order tracking chatbot</a></li>
+                <li><a href="/lead-generation-chatbot" class="footer-link">Lead generation chatbot</a></li>
+                <li><a href="/chatbot-for-small-business" class="footer-link">Chatbot for small business</a></li>
+              </ul>
+            </div>
+
+            <div class="footer-col">
               <h4 class="footer-heading">Company</h4>
               <ul class="footer-links">
+                <li><a href="/about" class="footer-link">About</a></li>
+                <li><a href="/what-is-an-ai-chatbot-for-website" class="footer-link">What is an AI chatbot?</a></li>
+                <li><a href="/how-to-add-chatbot-to-website" class="footer-link">How to add a chatbot</a></li>
                 <li><a href="/contact" class="footer-link">Contact</a></li>
                 <li><a href="/privacy" class="footer-link">Privacy</a></li>
                 <li><a href="/terms" class="footer-link">Terms</a></li>
@@ -136,6 +153,18 @@
       }
 
       initIcons();
+
+      // Our own chatbot on every public page (pages that already include widget.js are skipped).
+      if ((navMount || footerMount) && !document.querySelector('script[src*="widget.js"]') && !window.__eeWidgetLoaded) {
+        window.__eeWidgetLoaded = true;
+        var w = document.createElement('script');
+        w.src = '/widget.js';
+        w.setAttribute('data-bot-id', '983f6ada-d9cc-42c0-89d0-c4c6ded497e9');
+        w.setAttribute('data-color', '#0E6B4D');
+        w.setAttribute('data-name', 'EmbedEase Assistant');
+        w.setAttribute('data-welcome', 'Hi! Ask me anything about EmbedEase.');
+        document.body.appendChild(w);
+      }
     },
     refreshIcons: initIcons
   };

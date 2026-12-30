@@ -603,3 +603,36 @@ p {
 
 /* ── Feature flags: hidden unless EMBEDEASE_FLAGS.SHOW_WHATSAPP is true (assets/config.js) ── */
 html:not(.show-whatsapp) [data-feature="whatsapp"] { display: none !important; }
+
+/* ── 15. LAYOUT & TYPE UTILITIES (used by pricing, guide, contact, partners, legal pages) ── */
+.section, .section-py { padding: clamp(3rem, 6vw, 5rem) 0; }
+.text-center { text-align: center; }
+.grid { display: grid; gap: 1.5rem; }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 960px) { .grid-3 { grid-template-columns: 1fr; max-width: 520px; margin-left: auto; margin-right: auto; } }
+@media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.heading-xl { font-family: var(--font-serif); font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+.heading-lg { font-family: var(--font-serif); font-size: clamp(1.7rem, 3.6vw, 2.4rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
+.heading-md { font-family: var(--font-serif); font-size: clamp(1.25rem, 2.4vw, 1.65rem); line-height: 1.25; font-weight: 700; color: var(--ink); }
+.heading-sm { font-family: var(--font-serif); font-size: 1.1rem; line-height: 1.3; font-weight: 700; color: var(--ink); }
+.lead { font-size: 1.1rem; line-height: 1.65; color: var(--muted); }
+.body-lg { font-size: 1.05rem; line-height: 1.65; color: var(--muted); }
+
+.btn-full { width: 100%; }
+.btn-ghost { background: transparent; color: var(--ink); border-color: var(--border); }
+.btn-ghost:hover:not(:disabled) { background: var(--bg-subtle); border-color: var(--muted-light); }
+.badge-green { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+.badge-neutral { background: rgba(15, 18, 16, 0.06); color: var(--muted); border: 1px solid var(--border); }
+.pill-tag { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.85rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+.pill-tag-amber { background: var(--amber-soft); color: #92660A; border-color: var(--amber-border); }
+
+.prose p, .prose li { line-height: 1.75; }
+.prose ul, .prose ol { padding-left: 1.3rem; }
+.prose li + li { margin-top: 0.4rem; }
+
+/* badge rows in page heroes wrap instead of overflowing on phones */
+header.section-py div[style*="inline-flex"], header.section-py div[style*="display:flex"] { flex-wrap: wrap; max-width: 100%; }
+.badge { max-width: 100%; }
+html, body { overflow-x: clip; }
