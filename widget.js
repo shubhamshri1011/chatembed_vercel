@@ -26,9 +26,16 @@
 
   var BOT_ID   = sc.getAttribute('data-bot-id')   || '';
   var COLOR    = sc.getAttribute('data-color')    || '#0E6B4D';
+  /* Colour must be a hex value (3 or 6 digits); anything else falls back to the default, so the tints below always work. */
+  if (/^#[0-9a-f]{3}$/i.test(COLOR)) COLOR = '#' + COLOR[1] + COLOR[1] + COLOR[2] + COLOR[2] + COLOR[3] + COLOR[3];
+  if (!/^#[0-9a-f]{6}$/i.test(COLOR)) COLOR = '#0E6B4D';
   var NAME     = sc.getAttribute('data-name')     || 'AI Assistant';
   var WELCOME  = sc.getAttribute('data-welcome')  || 'Hi! How can I help your business today?';
   var POS      = sc.getAttribute('data-position') || 'right';
+  /* Auto-open: the chat opens by itself a couple of seconds after the page loads (once per browser session).
+     Turn off with data-autoopen="false"; change the wait with data-delay="3000" (milliseconds). */
+  var AUTO_OPEN  = (sc.getAttribute('data-autoopen') || 'true').toLowerCase() !== 'false';
+  var AUTO_DELAY = Math.max(1000, Math.min(15000, parseInt(sc.getAttribute('data-delay'), 10) || 2500));
   /* Feature flag: set to true to re-enable the WhatsApp button (needs data-whatsapp on the script tag). */
   var SHOW_WHATSAPP = false;
   var WA_PHONE = SHOW_WHATSAPP ? (sc.getAttribute('data-whatsapp') || '') : '';
@@ -125,7 +132,7 @@
   var detectedLang = (navigator.language || 'en').slice(0, 2);
 
   /* ── 3. STATE & API HEADERS ─────────────────────────────── */
-  var open = false, busy = false, msgCount = 0;
+  var open = false, busy = false, msgCount = 0, autoOpened = false;
   var leadDone = false, leadShown = false;
   var hist = [];
   var isMob = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -179,10 +186,12 @@
     '#eer{position:fixed;z-index:2147483647;' + (isL ? 'left:20px' : 'right:20px') + ';bottom:24px}',
 
     /* Bubble */
-    '#eer-btn{width:56px;height:56px;border-radius:50%;background:' + COLOR + ';border:none;cursor:pointer;',
+    '#eer-btn{position:relative;width:60px;height:60px;border-radius:50%;background:' + COLOR + ' linear-gradient(135deg,rgba(255,255,255,.22),rgba(0,0,0,.14));border:none;cursor:pointer;',
     'display:flex;align-items:center;justify-content:center;',
-    'box-shadow:0 6px 20px rgba(0,0,0,.22);transition:transform .2s cubic-bezier(0.34,1.56,0.64,1),box-shadow .2s;',
+    'box-shadow:0 8px 24px rgba(0,0,0,.26);transition:transform .2s cubic-bezier(0.34,1.56,0.64,1),box-shadow .2s;',
     '-webkit-tap-highlight-color:transparent;outline:none}',
+    '@keyframes eepulse{0%{box-shadow:0 0 0 0 ' + COLOR + '88,0 8px 24px rgba(0,0,0,.26)}70%{box-shadow:0 0 0 16px ' + COLOR + '00,0 8px 24px rgba(0,0,0,.26)}100%{box-shadow:0 0 0 0 ' + COLOR + '00,0 8px 24px rgba(0,0,0,.26)}}',
+    '#eer-btn.pulse{animation:eepulse 2.2s ease-out 3}',
     '#eer-btn:hover{transform:scale(1.08);box-shadow:0 8px 28px rgba(0,0,0,.3)}',
     '#eer-btn:active{transform:scale(.94)}',
     '#eer-badge{position:absolute;top:-2px;right:-2px;background:#e11d48;color:#fff;',
@@ -190,9 +199,9 @@
     'display:none;align-items:center;justify-content:center;border:2px solid #fff;pointer-events:none}',
 
     /* Window */
-    '#eer-win{position:absolute;' + (isL ? 'left:0' : 'right:0') + ';bottom:70px;width:min(380px,calc(100vw - 32px));',
-    'background:#fff;border-radius:20px;',
-    'box-shadow:0 20px 60px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06);',
+    '#eer-win{position:absolute;' + (isL ? 'left:0' : 'right:0') + ';bottom:74px;width:min(390px,calc(100vw - 32px));',
+    'background:#fff;border-radius:22px;',
+    'box-shadow:0 24px 70px rgba(15,23,42,.24),0 0 0 1px rgba(15,23,42,.06);',
     'display:flex;flex-direction:column;overflow:hidden;max-height:min(600px,calc(100vh - 110px));max-height:min(600px,calc(100dvh - 110px));',
     'transform-origin:bottom ' + (isL ? 'left' : 'right') + ';',
     'transform:scale(.88) translateY(12px);opacity:0;pointer-events:none;',
@@ -200,15 +209,16 @@
     '#eer-win.on{transform:scale(1) translateY(0);opacity:1;pointer-events:auto}',
 
     /* Header */
-    '#eer-hd{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;',
-    'background:' + COLOR + ';flex-shrink:0;color:#fff}',
-    '#eer-hd-l{display:flex;align-items:center;gap:10px;min-width:0;flex:1}',
+    '#eer-hd{padding:16px 16px;display:flex;align-items:center;justify-content:space-between;',
+    'background:' + COLOR + ' linear-gradient(135deg,rgba(255,255,255,.2),rgba(0,0,0,.16));flex-shrink:0;color:#fff}',
+    '#eer-hd-l{display:flex;align-items:center;gap:11px;min-width:0;flex:1}',
     '#eer-hd-l>div:last-child{min-width:0}',
-    '#eer-av{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.2);',
-    'display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}',
-    '#eer-nm{font-size:14.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '#eer-st{font-size:11px;opacity:.9;display:flex;align-items:center;gap:4px;margin-top:2px}',
-    '#eer-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;flex-shrink:0}',
+    '#eer-av{position:relative;width:42px;height:42px;border-radius:50%;background:#fff;color:' + COLOR + ';',
+    'display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;flex-shrink:0;',
+    'box-shadow:0 2px 8px rgba(0,0,0,.18)}',
+    '#eer-nm{font-size:15px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#eer-st{font-size:11.5px;opacity:.95;display:flex;align-items:center;gap:5px;margin-top:3px}',
+    '#eer-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;flex-shrink:0;box-shadow:0 0 0 3px rgba(74,222,128,.3)}',
     '#eer-hd-r{display:flex;align-items:center;gap:8px;flex-shrink:0;margin-left:8px}',
     '#eer-wa-btn{background:rgba(255,255,255,.2);border:none;border-radius:8px;padding:5px 8px;',
     'color:#fff;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:4px;',
@@ -226,26 +236,29 @@
     '#eer-body::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:2px}',
 
     /* Welcome & Suggested Questions */
-    '#eer-wel{padding:20px 18px 10px;text-align:center;background:#fff;flex-shrink:0;border-bottom:1px solid #f1f3f5}',
-    '#eer-wel-t{font-size:17px;font-weight:700;color:#111827;margin-bottom:4px;line-height:1.3;overflow-wrap:anywhere}',
-    '#eer-wel-s{font-size:12.5px;color:#6b7280;margin-bottom:2px}',
-    '#eer-qs{padding:10px 14px 6px;background:#fff;border-bottom:1px solid #f1f3f5;flex-shrink:0}',
-    '.eer-q{display:flex;align-items:center;gap:9px;padding:9px 12px;',
-    'border:1.5px solid #e5e7eb;border-radius:12px;margin-bottom:7px;cursor:pointer;',
-    'background:#fff;width:100%;text-align:left;transition:all .15s;outline:none}',
-    '.eer-q:hover{border-color:' + COLOR + ';background:#f0fdf4;transform:translateX(2px)}',
-    '.eer-q-ic{width:18px;height:18px;border-radius:50%;background:' + COLOR + ';',
-    'display:flex;align-items:center;justify-content:center;flex-shrink:0}',
-    '.eer-q-t{font-size:12.5px;color:#374151;font-weight:500;line-height:1.3;min-width:0;overflow-wrap:anywhere}',
+    '#eer-wel{padding:20px 18px 8px;text-align:left;background:#f8f9fb;flex-shrink:0}',
+    '#eer-wel-w{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;',
+    'background:' + COLOR + '1a;font-size:24px;margin-bottom:10px;animation:eewave 2.4s ease-in-out 1}',
+    '@keyframes eewave{0%,60%,100%{transform:rotate(0)}10%,30%,50%{transform:rotate(14deg)}20%,40%{transform:rotate(-8deg)}}',
+    '#eer-wel-t{font-size:18px;font-weight:700;color:#0f172a;margin-bottom:4px;line-height:1.3;overflow-wrap:anywhere}',
+    '#eer-wel-s{font-size:12.5px;color:#64748b;margin-bottom:2px}',
+    '#eer-qs{padding:8px 16px 10px;background:#f8f9fb;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px}',
+    '.eer-q{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;max-width:100%;',
+    'border:1.5px solid ' + COLOR + '55;border-radius:999px;cursor:pointer;',
+    'background:#fff;text-align:left;transition:all .15s;outline:none;-webkit-tap-highlight-color:transparent}',
+    '.eer-q:hover,.eer-q:focus-visible{border-color:' + COLOR + ';background:' + COLOR + ';transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.12)}',
+    '.eer-q:hover .eer-q-t,.eer-q:focus-visible .eer-q-t{color:#fff}',
+    '.eer-q-ic{display:none}',
+    '.eer-q-t{font-size:13px;color:' + COLOR + ';font-weight:600;line-height:1.3;min-width:0;overflow-wrap:anywhere;transition:color .15s}',
 
     /* Messages */
     '#eer-msgs{display:flex;flex-direction:column;gap:8px;padding:12px 14px;flex:1;min-height:20px}',
     '@keyframes eefi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
-    '.eer-m{max-width:88%;min-width:0;padding:10px 14px;border-radius:18px;font-size:14px;',
+    '.eer-m{max-width:86%;min-width:0;padding:11px 15px;border-radius:18px;font-size:14px;',
     'line-height:1.55;animation:eefi .18s ease both;overflow-wrap:anywhere;white-space:pre-wrap}',
     '.eer-b{background:#fff;color:#1f2937;align-self:flex-start;border:1px solid #eef0f3;',
-    'border-bottom-left-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.06)}',
-    '.eer-u{background:' + COLOR + ';color:#fff;align-self:flex-end;border-bottom-right-radius:4px}',
+    'border-bottom-left-radius:5px;box-shadow:0 1px 4px rgba(15,23,42,.07)}',
+    '.eer-u{background:' + COLOR + ' linear-gradient(135deg,rgba(255,255,255,.16),rgba(0,0,0,.1));color:#fff;align-self:flex-end;border-bottom-right-radius:5px;box-shadow:0 2px 8px ' + COLOR + '44}',
     '.eer-e{background:#fef2f2;color:#dc2626;align-self:flex-start;',
     'border:1px solid #fca5a5;font-size:12.5px;border-radius:12px;padding:8px 12px}',
 
@@ -298,12 +311,12 @@
     '#eer-lb:hover{opacity:.88}',
 
     /* Input Row */
-    '#eer-ia{padding:10px 12px;background:#fff;border-top:1px solid #f0f0f0;display:flex;gap:8px;align-items:flex-end;flex-shrink:0}',
-    '#eer-inp{flex:1;border:1.5px solid #e5e7eb;border-radius:14px;padding:10px 13px;font-size:13.5px;outline:none;resize:none;',
-    'max-height:90px;min-height:40px;color:#1f2937;background:#f9fafb;line-height:1.4;transition:all .15s}',
-    '#eer-inp:focus{border-color:' + COLOR + ';background:#fff}',
-    '#eer-inp::placeholder{color:#adb5bd}',
-    '#eer-sb{width:38px;height:38px;min-width:38px;border-radius:12px;background:' + COLOR + ';border:none;cursor:pointer;',
+    '#eer-ia{padding:11px 12px;background:#fff;border-top:1px solid #eef0f3;display:flex;gap:8px;align-items:flex-end;flex-shrink:0}',
+    '#eer-inp{flex:1;border:1.5px solid #e5e7eb;border-radius:22px;padding:11px 16px;font-size:13.5px;outline:none;resize:none;',
+    'max-height:90px;min-height:42px;color:#1f2937;background:#f8fafc;line-height:1.4;transition:all .15s}',
+    '#eer-inp:focus{border-color:' + COLOR + ';background:#fff;box-shadow:0 0 0 3px ' + COLOR + '22}',
+    '#eer-inp::placeholder{color:#94a3b8}',
+    '#eer-sb{width:42px;height:42px;min-width:42px;border-radius:50%;background:' + COLOR + ';border:none;cursor:pointer;',
     'display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .15s,transform .1s}',
     '#eer-sb:disabled{opacity:.35;cursor:default}',
     '#eer-sb:not(:disabled):hover{opacity:.88}',
@@ -347,19 +360,20 @@
       '<div id="eer-win">' +
         '<div id="eer-hd">' +
           '<div id="eer-hd-l">' +
-            '<div id="eer-av">💬</div>' +
+            '<div id="eer-av">' + x((NAME.trim().charAt(0) || 'A').toUpperCase()) + '</div>' +
             '<div><div id="eer-nm">' + x(NAME) + '</div>' +
             '<div id="eer-st"><span id="eer-dot"></span>&nbsp;Online</div></div>' +
           '</div>' +
           '<div id="eer-hd-r">' +
             (waLink ? '<a id="eer-wa-btn" href="' + x(waLink) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
-            '<button id="eer-cls" aria-label="Close">×</button>' +
+            '<button id="eer-cls" aria-label="Close">\u00D7</button>' +
           '</div>' +
         '</div>' +
         '<div id="eer-body">' +
           '<div id="eer-wel">' +
+            '<div id="eer-wel-w">\uD83D\uDC4B</div>' +
             '<div id="eer-wel-t">' + x(WELCOME) + '</div>' +
-            '<div id="eer-wel-s">Ask me anything ↓</div>' +
+            '<div id="eer-wel-s">Pick a question or type your own below</div>' +
           '</div>' +
           '<div id="eer-qs"></div>' +
           '<div id="eer-msgs"></div>' +
@@ -390,12 +404,26 @@
     loadQs();
     trackEvent('widget_loaded', { visitor_id: visitorId });
 
-    setTimeout(function () {
-      if (!open) {
-        var b = g('eer-badge');
-        if (b) { b.style.display = 'flex'; b.textContent = '1'; }
-      }
-    }, 3500);
+    /* Draw attention to the bubble, then open the chat by itself (once per session, never after the visitor has closed it) */
+    var btnEl = g('eer-btn');
+    if (btnEl) btnEl.classList.add('pulse');
+    var seen = false;
+    try { seen = sessionStorage.getItem('ee_auto') === '1'; } catch (e) {}
+    if (AUTO_OPEN && !seen) {
+      setTimeout(function () {
+        if (open) return;
+        try { sessionStorage.setItem('ee_auto', '1'); } catch (e) {}
+        autoOpened = true;
+        openW(true);
+      }, AUTO_DELAY);
+    } else {
+      setTimeout(function () {
+        if (!open) {
+          var b = g('eer-badge');
+          if (b) { b.style.display = 'flex'; b.textContent = '1'; }
+        }
+      }, 3500);
+    }
   }
 
   /* ── 7. EVENTS & LISTENERS ──────────────────────────────── */
@@ -422,8 +450,11 @@
       g('eer-sb').disabled = !this.value.trim();
     });
 
+    /* Clicking inside the chat means the visitor is using it; from then on a click outside closes it.
+       While it is still the self-opened greeting, clicks on the page do not close it. */
+    g('eer').addEventListener('click', function () { autoOpened = false; });
     document.addEventListener('click', function (e) {
-      if (open && !g('eer').contains(e.target)) closeW();
+      if (open && !autoOpened && !g('eer').contains(e.target)) closeW();
     });
   }
 
@@ -480,19 +511,22 @@
   /* ── 9. OPEN / CLOSE ────────────────────────────────────── */
   function toggle() { open ? closeW() : openW(); }
 
-  function openW() {
+  function openW(auto) {
     open = true;
+    if (auto !== true) autoOpened = false;
     g('eer-win').classList.add('on');
     g('eer-ic').style.display = 'none';
     g('eer-xi').style.display = 'block';
     var b = g('eer-badge'); if (b) b.style.display = 'none';
+    var bt = g('eer-btn'); if (bt) bt.classList.remove('pulse');
     scrollB();
-    trackEvent('widget_opened');
-    if (!isMob) { var inp = g('eer-inp'); if (inp) inp.focus(); }
+    trackEvent('widget_opened', auto === true ? { auto: true } : undefined);
+    /* Do not steal focus (or pop the phone keyboard) when the chat opened by itself */
+    if (!isMob && auto !== true) { var inp = g('eer-inp'); if (inp) inp.focus(); }
   }
 
   function closeW() {
-    open = false;
+    open = false; autoOpened = false;
     g('eer-win').classList.remove('on');
     g('eer-ic').style.display = 'block';
     g('eer-xi').style.display = 'none';
